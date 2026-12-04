@@ -18894,7 +18894,7 @@
   // ---------- Board themes ----------
   // "Classic" is the bare board in the dark. "Nature" sets it down in a meadow: grass round it, a few blades on the squares, trees about.
   // A tree that stands between the camera and the board goes see-through, and comes back when the camera has moved on.
-  var THEME = 'classic', THEMES = ['classic', 'nature'], decor = null, trees = [], flies = [], decorT = 0;
+  var THEME = 'classic', THEMES = ['classic', 'nature', 'battlefield'], decors = {}, trees = [], flies = [], flames = [], flags = [], decorT = 0;
   function buildNature() {
     var g = new THREE.Group(), seed = 4242, pos = [], col = [], i, j, k, a, r, x, z, m, geo, ground, arr, rockM = new THREE.MeshLambertMaterial({ color: 0x6f716c }), PX = 8.9, PZ = -1.2;
     function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
@@ -18919,7 +18919,7 @@
         b = new THREE.Mesh(new THREE.SphereGeometry(0.95 * sc, 6, 4), leafM); b.position.y = 1.9 * sc; t.add(b);
         b = new THREE.Mesh(new THREE.SphereGeometry(0.6 * sc, 6, 4), leafM); b.position.set(0.5 * sc, 2.35 * sc, 0.2 * sc); t.add(b);
       }
-      t.position.set(x, 0, z); t.rotation.y = rnd() * 6.283; g.add(t); trees.push({ g: t, m: [trunkM, leafM], o: 1, sway: true });
+      t.position.set(x, 0, z); t.rotation.y = rnd() * 6.283; g.add(t); trees.push({ g: t, m: [trunkM, leafM], o: 1, sway: true, d: g });
     }
     ground = new THREE.Mesh(new THREE.CircleGeometry(34, 40), new THREE.MeshLambertMaterial({ color: 0x33602b })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
     for (i = -4; i <= 4; i++) for (j = -4; j <= 4; j++) if (rnd() < 0.5) tuft(i + (rnd() - 0.5) * 0.3, BOARD_TOP + 0.002, j + (rnd() - 0.5) * 0.3, 0.1, 3);
@@ -18950,7 +18950,7 @@
     for (i = 0; i < 14; i++) {
       a = rnd() * 6.283; r = 5.9 + rnd() * 4.6; x = Math.cos(a) * r; z = Math.sin(a) * r; if (!clear(x, z, 6.0, 5.0, 10.6)) continue;
       k = new THREE.MeshLambertMaterial({ color: rnd() < 0.5 ? 0x2f5a2c : 0x3d6b30 }); m = new THREE.Mesh(new THREE.SphereGeometry(0.42 + rnd() * 0.3, 6, 4), k);
-      m.scale.y = 0.72; m.position.set(x, 0.22, z); g.add(m); trees.push({ g: m, m: [k, k], o: 1, sway: false });
+      m.scale.y = 0.72; m.position.set(x, 0.22, z); g.add(m); trees.push({ g: m, m: [k, k], o: 1, sway: false, d: g });
     }
     for (i = 0; i < 4; i++) {
       a = rnd() * 6.283; r = 6.2 + rnd() * 5; x = Math.cos(a) * r; z = Math.sin(a) * r; if (!clear(x, z, 6.0, 5.0, 10.6)) continue;
@@ -18969,22 +18969,199 @@
       for (i = 0; i < 13; i++) { a = rnd() * 6.283; r = 5.4 + rnd() * 7; m.push([Math.cos(a) * r, 0.35 + rnd() * 1.5, Math.sin(a) * r, rnd() * 6.283, 0.3 + rnd() * 0.5]); arr.push(0, 0, 0); }
       geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
       j = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xd8ff78, size: 0.11, transparent: true, opacity: 0, depthWrite: false }));
-      j.frustumCulled = false; g.add(j); flies.push({ p: j, home: m, ph: k * 2.1 });
+      j.frustumCulled = false; g.add(j); flies.push({ p: j, home: m, ph: k * 2.1, d: g });
     }
     board.add(g);
     return g;
   }
+  // "Battlefield": the board set down in the mud after the fighting. The fallen of both armies, arrows and blades left standing in the ground,
+  // torn banners, a broken line of stakes, fires still burning, and a low red sun through the smoke.
+  function buildBattle() {
+    var g = new THREE.Group(), seed = 9091, pos = [], col = [], i, k, m, c, geo, arr, o, WOODC = 0x4a3524, CLOTH = { white: 0xd8d2c0, black: 0x6a1717 };
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    function L(color) { return new THREE.MeshLambertMaterial({ color: color }); }
+    function put(geo, mt, x, y, z, parent) { var q = new THREE.Mesh(geo, mt); q.position.set(x, y, z); (parent || g).add(q); return q; }
+    function flat(q) { q.rotation.x = -Math.PI / 2; return q; }
+    // Where things go. Every spot is in the field, off the board, and clear of both ends where the scaffold goes up. Anything of size is put at the best
+    // of a dozen tries, the one farthest from what is already down, so the field fills evenly, not in clumps. The fires are fixed first, one out toward each corner.
+    var used = [], FIRES = [0.75, 2.35, 3.93, 5.5].map(function (a) { var r = 8.7 + rnd() * 0.9, p = { x: Math.cos(a) * r, z: Math.sin(a) * r }; used.push([p.x, p.z, 2.1]); return p; });
+    function off(x, z) { return (Math.abs(x) < 6.0 && Math.abs(z) > 5.0 && Math.abs(z) < 10.6) || (Math.abs(x) < 5.4 && Math.abs(z) < 5.4); }
+    function gap(x, z) { var n, d = 1e9, e; for (n = 0; n < used.length; n++) { e = Math.sqrt((x - used[n][0]) * (x - used[n][0]) + (z - used[n][1]) * (z - used[n][1])) - used[n][2]; if (e < d) d = e; } return d; }
+    function spot(r0, r1, rad) {
+      var best = null, bd = -1e9, t, a, r, x, z, d, tries = rad < 0 ? 1 : 14;
+      for (t = 0; t < 60 && (t < tries || !best); t++) {
+        a = rnd() * 6.283; r = r0 + rnd() * (r1 - r0); x = Math.cos(a) * r; z = Math.sin(a) * r; if (off(x, z)) continue;
+        d = rad < 0 ? 0 : gap(x, z); if (d > bd) { bd = d; best = { x: x, z: z }; }
+      }
+      if (!best) best = { x: r0 + 1.5, z: 0 };
+      if (!(rad < 0)) used.push([best.x, best.z, rad === undefined ? 0.5 : rad]);
+      return best;
+    }
+    function lean(q, amt) { q.rotation.set((rnd() - 0.5) * amt, rnd() * 6.283, (rnd() - 0.5) * amt); return q; }
+    var apos = [], acol = [];                            // (every arrow on the field is drawn as one piece, to keep it light)
+    function quad(a, b, hw, ax, c) {
+      var n;
+      apos.push(a[0] - ax[0] * hw, a[1] - ax[1] * hw, a[2] - ax[2] * hw, a[0] + ax[0] * hw, a[1] + ax[1] * hw, a[2] + ax[2] * hw, b[0] + ax[0] * hw, b[1] + ax[1] * hw, b[2] + ax[2] * hw,
+        a[0] - ax[0] * hw, a[1] - ax[1] * hw, a[2] - ax[2] * hw, b[0] + ax[0] * hw, b[1] + ax[1] * hw, b[2] + ax[2] * hw, b[0] - ax[0] * hw, b[1] - ax[1] * hw, b[2] - ax[2] * hw);
+      for (n = 0; n < 6; n++) acol.push(c[0], c[1], c[2]);
+    }
+    function arrow(x, z) {                             // a shaft standing in the ground at a slant, fletched
+      var dx = (rnd() - 0.5) * 0.9, dz = (rnd() - 0.5) * 0.9, l = Math.sqrt(dx * dx + 1 + dz * dz), d = [dx / l, 1 / l, dz / l], ul = Math.sqrt(d[1] * d[1] + d[2] * d[2]), u = [0, d[2] / ul, -d[1] / ul];
+      var w = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]], a = [x, 0, z], b = [x + d[0] * 0.62, d[1] * 0.62, z + d[2] * 0.62], f = [x + d[0] * 0.5, d[1] * 0.5, z + d[2] * 0.5];
+      quad(a, b, 0.011, u, [0.42, 0.33, 0.2]); quad(a, b, 0.011, w, [0.42, 0.33, 0.2]); quad(f, b, 0.035, u, [0.8, 0.78, 0.7]); quad(f, b, 0.035, w, [0.8, 0.78, 0.7]);
+    }
+    function sword(x, z) {
+      var q = new THREE.Group(); put(new THREE.BoxGeometry(0.05, 0.72, 0.012), BLADE, 0, 0.36, 0, q); put(new THREE.BoxGeometry(0.2, 0.03, 0.035), IRON, 0, 0.73, 0, q); put(new THREE.CylinderGeometry(0.017, 0.017, 0.16, 6), LEATHER, 0, 0.82, 0, q);
+      q.position.set(x, 0, z); g.add(lean(q, 0.7));
+    }
+    function fallen(team, type) {                      // one of the dead: a real fighter of that army, laid out where he fell
+      var p = spot(5.9, 13.5, 1.0), q = MAKERS[type](team), U = q.userData, sc = (SCALES[type] || [1])[0], n;
+      q.scale.setScalar(sc); U.busy = true; if (q.children[0]) q.children[0].visible = false;
+      q.rotation.order = 'YXZ'; q.rotation.set(rnd() < 0.5 ? -Math.PI / 2 : Math.PI / 2, rnd() * 6.283, 0); q.position.set(p.x, 0.2 * sc, p.z);
+      if (U.armL) U.armL.rotation.z = 0.5 + rnd() * 0.9;
+      if (U.armR) U.armR.rotation.z = -(0.4 + rnd() * 0.9);
+      if (U.legs) { U.legs[0].rotation.x = (rnd() - 0.5) * 0.7; U.legs[1].rotation.x = (rnd() - 0.5) * 0.7; }
+      if (U.head) U.head.rotation.y = (rnd() - 0.5) * 1.2;
+      g.add(q);
+      if (rnd() < 0.75) flat(put(new THREE.CircleGeometry(0.35 + rnd() * 0.35, 10), POOL, p.x + (rnd() - 0.5) * 0.3, 0.006, p.z + (rnd() - 0.5) * 0.3));
+      for (n = Math.floor(rnd() * 3); n > 0; n--) arrow(p.x + (rnd() - 0.5) * 0.5, p.z + (rnd() - 0.5) * 0.6);
+    }
+    // the ground: churned mud, burnt black in patches, a little dry grass left
+    flat(put(new THREE.CircleGeometry(34, 40), L(0x2b261e), 0, 0, 0)).receiveShadow = true;
+    for (i = 0; i < 10; i++) { c = spot(5.8, 14, -1); flat(put(new THREE.CircleGeometry(0.9 + rnd() * 1.5, 10), L(0x15120e), c.x, 0.003, c.z)); }
+    for (i = 0; i < 230; i++) {
+      c = spot(5.3, 14, -1);
+      for (k = 0; k < 3; k++) {
+        var bx = c.x + (rnd() - 0.5) * 0.1, bz = c.z + (rnd() - 0.5) * 0.1, f = rnd() * 6.283, hh = 0.1 + rnd() * 0.16, v = rnd();
+        pos.push(bx + Math.cos(f) * 0.015, 0.001, bz + Math.sin(f) * 0.015, bx - Math.cos(f) * 0.015, 0.001, bz - Math.sin(f) * 0.015, bx + (rnd() - 0.5) * 0.1, hh, bz + (rnd() - 0.5) * 0.1);
+        col.push(0.2, 0.19, 0.1, 0.2, 0.19, 0.1, 0.42 + 0.2 * v, 0.38 + 0.15 * v, 0.18 + 0.06 * v);
+      }
+    }
+    geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+    for (i = 0; i < 9; i++) used.push([-7.8, -3.6 + i * 0.9, 0.5]);
+    for (i = 0; i < 5; i++) used.push([7.9, -1.7 + i * 0.85, 0.5]);
+    // the fallen of both armies, and what they dropped
+    for (i = 0; i < 12; i++) fallen(i % 2 ? 'white' : 'black', i < 10 ? 'p' : i === 10 ? 'b' : 'r');
+    for (i = 0; i < 24; i++) { c = spot(5.5, 13); arrow(c.x, c.z); }
+    for (i = 0; i < 9; i++) { c = spot(5.6, 12); sword(c.x, c.z); }
+    for (i = 0; i < 6; i++) { c = spot(5.8, 12); o = new THREE.Group(); put(new THREE.CylinderGeometry(0.018, 0.018, 2.0, 6), L(WOODC), 0, 1.0, 0, o); put(new THREE.CylinderGeometry(0, 0.04, 0.22, 6), IRON, 0, 2.1, 0, o); o.position.set(c.x, 0, c.z); g.add(lean(o, 0.8)); }
+    for (i = 0; i < 9; i++) {
+      c = spot(5.6, 12); o = put(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 10), L(CLOTH[i % 2 ? 'white' : 'black']), c.x, 0.06, c.z); lean(o, 0.5);
+      put(new THREE.CylinderGeometry(0.07, 0.09, 0.05, 8), IRON, 0, 0.04, 0, o);
+    }
+    for (i = 0; i < 7; i++) { c = spot(5.6, 12); lean(put(new THREE.SphereGeometry(0.13, 7, 5), IRON, c.x, 0.1, c.z), 1.5).scale.y = 0.85; }
+    // torn banners of both sides, still standing
+    for (i = 0; i < 4; i++) {
+      c = spot(6.3, 10.5, 1.3); o = new THREE.Group(); k = [L(WOODC), new THREE.MeshLambertMaterial({ color: CLOTH[i % 2 ? 'white' : 'black'], side: THREE.DoubleSide })];
+      put(new THREE.CylinderGeometry(0.035, 0.045, 3.4, 6), k[0], 0, 1.7, 0, o);
+      geo = new THREE.PlaneGeometry(1.2, 0.8, 4, 2); arr = geo.attributes.position;
+      for (m = 0; m < arr.count; m++) { if (arr.getX(m) > 0.5) arr.setX(m, arr.getX(m) - rnd() * 0.45); if (arr.getY(m) < -0.3) arr.setY(m, arr.getY(m) + rnd() * 0.2); }
+      geo.translate(0.6, 0, 0); geo.computeVertexNormals();
+      m = put(geo, k[1], 0, 2.9, 0, o); m.userData.y0 = rnd() * 6.283; flags.push(m);
+      o.position.set(c.x, 0, c.z); o.rotation.z = (rnd() - 0.5) * 0.3; o.rotation.x = (rnd() - 0.5) * 0.3; g.add(o); trees.push({ g: o, m: k, o: 1, sway: false, d: g });
+    }
+    // a broken line of sharpened stakes down one side
+    for (i = 0; i < 9; i++) {
+      if (i === 3 || i === 6) continue;
+      o = new THREE.Group(); k = [L(WOODC), L(0x5a4430)]; c = 2.0 + rnd() * 0.7;
+      put(new THREE.CylinderGeometry(0.12, 0.15, c, 6), k[0], 0, c / 2, 0, o); put(new THREE.CylinderGeometry(0, 0.12, 0.34, 6), k[1], 0, c + 0.17, 0, o);
+      o.position.set(-7.6 - rnd() * 0.5, 0, -3.6 + i * 0.9); o.rotation.z = 0.22 + (rnd() - 0.5) * 0.3; o.rotation.x = (rnd() - 0.5) * 0.25; g.add(o); trees.push({ g: o, m: k, o: 1, sway: false, d: g });
+    }
+    // fires still burning, with their glow on the mud, their smoke, and embers going up
+    arr = [];
+    for (i = 0; i < FIRES.length; i++) {
+      c = FIRES[i]; arr.push(c);
+      for (k = 0; k < 3; k++) { o = put(new THREE.CylinderGeometry(0.06, 0.07, 0.8, 6), L(0x1c1611), c.x, 0.08, c.z); o.rotation.set(Math.PI / 2, 0, k * 1.05); }
+      flat(put(new THREE.CircleGeometry(1.3, 14), new THREE.MeshBasicMaterial({ color: 0x6a2a0a, transparent: true, opacity: 0.45, depthWrite: false }), c.x, 0.012, c.z));
+      flames.push(put(new THREE.CylinderGeometry(0, 0.2, 0.55, 6), new THREE.MeshBasicMaterial({ color: 0xff7a1c }), c.x, 0.36, c.z));
+      flames.push(put(new THREE.CylinderGeometry(0, 0.11, 0.38, 6), new THREE.MeshBasicMaterial({ color: 0xffd257 }), c.x + 0.04, 0.3, c.z + 0.03));
+      o = put(new THREE.CylinderGeometry(1.1, 0.14, 6.5, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0x18171a, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }), c.x, 3.9, c.z); o.rotation.z = 0.12;
+    }
+    m = []; pos = [];
+    for (i = 0; i < 44; i++) { c = arr[i % arr.length]; m.push([c.x + (rnd() - 0.5) * 0.3, rnd() * 3.4, c.z + (rnd() - 0.5) * 0.3, rnd() * 6.283, 0.5 + rnd() * 0.6]); pos.push(0, 0, 0); }
+    geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    o = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffa040, size: 0.08, transparent: true, opacity: 0.8, depthWrite: false })); o.frustumCulled = false; g.add(o); flies.push({ p: o, home: m, ph: 0, rise: true, d: g });
+    // More of everything, laid out sector by sector round the board, near ring and far ring, so no stretch of the field is left bare.
+    function zone(x, z) { return (Math.abs(x) < 6.0 && Math.abs(z) > 5.0 && Math.abs(z) < 10.6) || (Math.abs(x) < 5.5 && Math.abs(z) < 5.5); }
+    function deadTree(x, z) {                          // burnt, bare, a few broken limbs
+      var q = new THREE.Group(), mm = [L(0x241c15), L(0x2b2119)], hh = 2.6 + rnd() * 1.2, n, b;
+      put(new THREE.CylinderGeometry(0.07, 0.2, hh, 6), mm[0], 0, hh / 2, 0, q);
+      for (n = 0; n < 4; n++) { b = put(new THREE.CylinderGeometry(0.025, 0.06, 0.9 + rnd() * 0.6, 5), mm[1], 0, hh * (0.5 + 0.12 * n), 0, q); b.rotation.set(0, n * 1.7 + rnd(), 0.8 + rnd() * 0.5); b.translateY(0.45); }
+      q.position.set(x, 0, z); q.rotation.y = rnd() * 6.283; g.add(q); trees.push({ g: q, m: mm, o: 1, sway: false, d: g });
+    }
+    function barricade(x, z) {                         // a log bristling with crossed stakes
+      var q = new THREE.Group(), w = L(WOODC), n, b;
+      b = put(new THREE.CylinderGeometry(0.07, 0.07, 1.8, 6), w, 0, 0.42, 0, q); b.rotation.z = Math.PI / 2;
+      for (n = 0; n < 5; n++) { b = put(new THREE.CylinderGeometry(0.02, 0.05, 1.3, 5), w, -0.7 + n * 0.35, 0.45, 0, q); b.rotation.x = (n % 2 ? 1 : -1) * 0.8; }
+      q.position.set(x, 0, z); q.rotation.y = rnd() * 6.283; g.add(q);
+    }
+    function cart(x, z) {                              // a broken cart, one wheel off
+      var q = new THREE.Group(), w = L(0x3d2c1d), w2 = L(0x2f2218), b;
+      put(new THREE.BoxGeometry(1.3, 0.1, 0.75), w, 0, 0.42, 0, q).rotation.z = 0.28;
+      put(new THREE.BoxGeometry(1.3, 0.3, 0.05), w, 0, 0.6, 0.36, q).rotation.z = 0.28; put(new THREE.BoxGeometry(1.3, 0.3, 0.05), w, 0, 0.6, -0.36, q).rotation.z = 0.28;
+      b = put(new THREE.CylinderGeometry(0.4, 0.4, 0.07, 10), w2, 0.35, 0.4, 0.44, q); b.rotation.x = Math.PI / 2;
+      b = put(new THREE.CylinderGeometry(0.4, 0.4, 0.07, 10), w2, -0.9, 0.05, -0.7, q); b.rotation.z = 0.15;
+      q.position.set(x, 0, z); q.rotation.y = rnd() * 6.283; g.add(q);
+    }
+    function crater(x, z) {
+      var rr = 0.7 + rnd() * 0.5, n, a2;
+      flat(put(new THREE.CircleGeometry(rr, 12), L(0x0f0d0a), x, 0.004, z));
+      for (n = 0; n < 7; n++) { a2 = n * 0.9 + rnd() * 0.4; lean(put(new THREE.SphereGeometry(0.12 + rnd() * 0.12, 5, 4), L(0x2f2a21), x + Math.cos(a2) * rr, 0.05, z + Math.sin(a2) * rr), 2).scale.y = 0.6; }
+    }
+    function crow(x, z) {
+      var q = new THREE.Group(), k2 = L(0x0b0b0d);
+      put(new THREE.BoxGeometry(0.09, 0.09, 0.2), k2, 0, 0.1, 0, q); put(new THREE.BoxGeometry(0.06, 0.06, 0.07), k2, 0, 0.17, 0.11, q); put(new THREE.BoxGeometry(0.02, 0.02, 0.06), L(0x3a3320), 0, 0.16, 0.17, q); put(new THREE.BoxGeometry(0.06, 0.02, 0.12), k2, 0, 0.1, -0.14, q);
+      q.position.set(x, 0, z); q.rotation.y = rnd() * 6.283; g.add(q);
+    }
+    function tent(x, z) { put(new THREE.CylinderGeometry(0, 1.0, 1.2, 4), new THREE.MeshLambertMaterial({ color: 0x8a8068, side: THREE.DoubleSide }), x, 0.5, z).rotation.set((rnd() - 0.5) * 0.5, rnd() * 3, 0.25 + rnd() * 0.3); }
+    function stake(x, z, tilt) {
+      var q = new THREE.Group(), mm = [L(WOODC), L(0x5a4430)], hh = 2.0 + rnd() * 0.7;
+      put(new THREE.CylinderGeometry(0.12, 0.15, hh, 6), mm[0], 0, hh / 2, 0, q); put(new THREE.CylinderGeometry(0, 0.12, 0.34, 6), mm[1], 0, hh + 0.17, 0, q);
+      q.position.set(x, 0, z); q.rotation.z = tilt + (rnd() - 0.5) * 0.3; q.rotation.x = (rnd() - 0.5) * 0.25; g.add(q); trees.push({ g: q, m: mm, o: 1, sway: false, d: g });
+    }
+    for (i = 0; i < 18; i++) for (k = 0; k < 2; k++) {
+      var an = i * 0.349 + rnd() * 0.25, rr2 = k ? 10.2 + rnd() * 4.3 : 6.2 + rnd() * 2.6, sx = Math.cos(an) * rr2, sz = Math.sin(an) * rr2, kind = (i * 2 + k * 3 + Math.floor(rnd() * 3)) % 8, n2;
+      if (zone(sx, sz) || gap(sx, sz) < 0.8) { rr2 = k ? 15.2 - rnd() * 1.5 : 9.2 + rnd() * 0.8; sx = Math.cos(an) * rr2; sz = Math.sin(an) * rr2; if (zone(sx, sz) || gap(sx, sz) < 0.8) continue; }      // (taken: try further out along the same slice, or leave it)
+      used.push([sx, sz, kind === 0 || kind === 3 || kind === 5 ? 1.1 : 0.9]);
+      if (kind === 0) for (n2 = 0; n2 < 7; n2++) arrow(sx + (rnd() - 0.5) * 1.2, sz + (rnd() - 0.5) * 1.2);
+      else if (kind === 1) { sword(sx, sz); sword(sx + 0.4, sz - 0.3); lean(put(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 10), L(CLOTH[i % 2 ? 'white' : 'black']), sx - 0.3, 0.06, sz + 0.3), 0.5); lean(put(new THREE.SphereGeometry(0.13, 7, 5), IRON, sx + 0.1, 0.1, sz + 0.45), 1.5); }
+      else if (kind === 2) barricade(sx, sz);
+      else if (kind === 3) crater(sx, sz);
+      else if (kind === 4) { if (k) deadTree(sx, sz); else barricade(sx, sz); }
+      else if (kind === 5) { if (k) cart(sx, sz); else crater(sx, sz); }
+      else if (kind === 6) { if (k) tent(sx, sz); else for (n2 = 0; n2 < 5; n2++) arrow(sx + (rnd() - 0.5), sz + (rnd() - 0.5)); }
+      else { crow(sx, sz); crow(sx + 0.5, sz + 0.3); flat(put(new THREE.CircleGeometry(0.4, 10), POOL, sx + 0.2, 0.006, sz)); }
+    }
+    for (i = 0; i < 5; i++) { c = spot(11, 15.5, 1.0); deadTree(c.x, c.z); }
+    for (i = 0; i < 4; i++) fallen(i % 2 ? 'black' : 'white', 'p');
+    for (i = 0; i < 5; i++) stake(7.7 + rnd() * 0.5, -1.7 + i * 0.85, -0.22);
+    geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(apos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(acol, 3)); geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+    // a low red sun through the smoke
+    put(new THREE.SphereGeometry(3.4, 16, 10), new THREE.MeshBasicMaterial({ color: 0xa8381a, fog: false }), 30, 7, -44);
+    board.add(g);
+    return g;
+  }
   function decorTick(dt) {
-    if (!decor || !decor.visible) return;
+    if (THEME === 'classic') return;
     decorT += dt;
-    flies.forEach(function (f) {                       // each drifts about its own spot
-      var a = f.p.geometry.attributes.position, n, h;
-      for (n = 0; n < f.home.length; n++) { h = f.home[n]; a.setXYZ(n, h[0] + 0.5 * Math.sin(decorT * h[4] + h[3]), h[1] + 0.25 * Math.sin(decorT * h[4] * 1.7 + h[3] * 2), h[2] + 0.5 * Math.cos(decorT * h[4] * 0.8 + h[3])); }
-      a.needsUpdate = true; f.p.material.opacity = Math.max(0, Math.sin(decorT * 1.3 + f.ph)) * 0.95;
+    flies.forEach(function (f) {                       // fireflies drift about their own spots; embers climb, wander and go out
+      var a = f.p.geometry.attributes.position, n, h, y;
+      if (!f.d.visible) return;
+      for (n = 0; n < f.home.length; n++) {
+        h = f.home[n];
+        if (f.rise) { y = (h[1] + decorT * h[4]) % 3.4; a.setXYZ(n, h[0] + 0.25 * Math.sin(decorT * 1.1 + h[3]) * (0.3 + y), 0.15 + y, h[2] + 0.25 * Math.cos(decorT * 0.9 + h[3]) * (0.3 + y)); }
+        else a.setXYZ(n, h[0] + 0.5 * Math.sin(decorT * h[4] + h[3]), h[1] + 0.25 * Math.sin(decorT * h[4] * 1.7 + h[3] * 2), h[2] + 0.5 * Math.cos(decorT * h[4] * 0.8 + h[3]));
+      }
+      a.needsUpdate = true; f.p.material.opacity = f.rise ? 0.7 + 0.25 * Math.sin(decorT * 7 + f.ph) : Math.max(0, Math.sin(decorT * 1.3 + f.ph)) * 0.95;
     });
+    flames.forEach(function (f, n) { f.scale.y = 1 + 0.28 * Math.sin(decorT * 9 + n * 1.7) + 0.12 * Math.sin(decorT * 23 + n); f.scale.x = f.scale.z = 1 + 0.1 * Math.sin(decorT * 13 + n * 2.3); });
+    flags.forEach(function (f, n) { f.rotation.y = f.userData.y0 + 0.22 * Math.sin(decorT * 1.6 + n * 1.9) + 0.08 * Math.sin(decorT * 4.1 + n); });
     var cx = camera.position.x, cz = camera.position.z, L = cx * cx + cz * cz, k = Math.min(1, dt * 6), i, t, px, pz, u, ex, ez, want, j;
     for (i = 0; i < trees.length; i++) {
-      t = trees[i]; px = t.g.position.x; pz = t.g.position.z; want = 1;
+      t = trees[i]; if (!t.d.visible) continue;
+      px = t.g.position.x; pz = t.g.position.z; want = 1;
       if (t.sway) { t.g.rotation.z = 0.016 * Math.sin(decorT * 0.9 + i * 1.3); t.g.rotation.x = 0.012 * Math.sin(decorT * 0.7 + i * 2.1); }      // (a light wind in the trees)
       if (L > 9) { u = (px * cx + pz * cz) / L; ex = px - cx * u; ez = pz - cz * u; if (u > 0.12 && u < 1.2 && ex * ex + ez * ez < 38) want = 0.1; }
       if ((px - cx) * (px - cx) + (pz - cz) * (pz - cz) < 14) want = 0.1;
@@ -18995,8 +19172,9 @@
   }
   function setTheme(name) {
     THEME = THEMES.indexOf(name) >= 0 ? name : 'classic';
-    if (THEME === 'nature' && !decor) { try { decor = buildNature(); } catch (e) { decor = null; THEME = 'classic'; } }
-    if (decor) decor.visible = THEME === 'nature';
+    var k;
+    if (THEME !== 'classic' && !decors[THEME]) { try { decors[THEME] = THEME === 'nature' ? buildNature() : buildBattle(); } catch (e) { THEME = 'classic'; } }
+    for (k in decors) decors[k].visible = k === THEME;
     try { localStorage.setItem('fc_theme', THEME); } catch (e) {}
     document.getElementById('hTheme').textContent = 'Board: ' + THEME.charAt(0).toUpperCase() + THEME.slice(1);
   }
