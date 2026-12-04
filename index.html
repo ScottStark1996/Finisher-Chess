@@ -51,6 +51,12 @@
   #mat .mb { color: #8d86a0; font-size: 15px; letter-spacing: -1px; }
   #mat .ml { color: #d8b36a; margin-left: 6px; font-variant-numeric: tabular-nums; }
   body.cine #mat, body.home #mat { opacity: 0; }
+  #fate { position: fixed; left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto; display: none; flex-direction: column; gap: 8px;
+    padding: 12px; background: #15121cf2; border: 1px solid #d8b36a; border-radius: 14px; z-index: 8; text-align: center; }
+  #fate.on { display: flex; }
+  .fate-head { color: #d8b36a; font-weight: 700; }
+  #fate .fate-x { background: #4a1212; border-color: #a33a3a; }
+  #fate .fate-s { background: #16283a; border-color: #5f89b3; }
   /* The face-off when two players are paired (after Tower Clash's): the sides come in, a burning slash, VS, embers. */
   #vs { position: fixed; inset: 0; z-index: 9; display: none; user-select: none; -webkit-user-select: none; overflow: hidden;
     background: radial-gradient(ellipse at 50% 45%, #1c1210 0%, #0c0a09 55%, #000 100%); }
@@ -118,6 +124,7 @@
 <div id="fin"></div>
 <div id="net"></div>
 <div id="vs"></div>
+<div id="fate"></div>
 <div id="home"><div id="homeBox">
   <div id="homeTitle">Finisher Chess</div>
   <div id="homeSub">Every capture is an execution</div>
@@ -955,7 +962,7 @@
     if (!any) {
       gameOver = true;
       sqLabel.textContent = check ? 'Checkmate — ' + (turn === 'white' ? 'Black' : 'White') + ' wins' : 'Stalemate — draw';
-      if (check) startGallows(turn, netRand(1) < 0.5); else startDraw();
+      if (check) { if (!NET) startGallows(turn, netRand(1) < 0.5); } else startDraw();      // (online, the winner decides the king's fate first)
     } else status(check ? ' — check!' : '');
     if (NET) netAfterTurn(check, any);
   }
@@ -18439,7 +18446,7 @@
   // ---------- Online play (Supabase) ----------
   // Leave these two blank and the game stays offline, exactly as before.
   var SUPABASE_URL = 'https://wyawtliqvvbzkafmnmzb.supabase.co', SUPABASE_KEY = 'sb_publishable_G3qIkipl38n8Dlnw05Jiew_U0DpgRJL';
-  var NET = null, sb = null, netUser = null, netName = '', netRating = 0, netTried = false, netRnd = null, netQueue = [], netMsg = '', netEmail = '', netAvatar = '';
+  var NET = null, sb = null, netUser = null, netName = '', netRating = 0, netTried = false, netRnd = null, netQueue = [], netMsg = '', netEmail = '', netAvatar = '', netEx = 0, netSp = 0;
   var netView = 'main', netFinding = null, netList = null, netLast = '';
   var netEl = document.getElementById('net'), netBtn = document.getElementById('netBtn');
   // The finisher that plays, and which checkmate scene, are chosen by the player who moves and sent with the move, so both screens show the same thing.
@@ -18482,7 +18489,7 @@
     if (netView === 'board') {
       nEl('div', 'Leaderboard', 'nethead');
       if (!netList) nEl('div', 'Loading…', 'netmsg'); else if (!netList.length) nEl('div', 'Nobody has finished three rated games yet.', 'netmsg');
-      (netList || []).forEach(function (r, i) { nEl('div', (i + 1) + '. ' + r.username + ' · ' + r.rating + ' · ' + r.games + ' games', 'netmsg'); });
+      (netList || []).forEach(function (r, i) { netPaint(nEl('div', (i + 1) + '. ' + r.username + ' · ' + r.rating + ' · ' + r.games + ' games', 'netmsg'), r.executions, r.spared); });
       nBtn('Back', function () { netGo('main'); });
       return;
     }
@@ -18490,7 +18497,7 @@
       nEl('div', 'Friends', 'nethead');
       if (!netList) nEl('div', 'Loading…', 'netmsg'); else if (!netList.length) nEl('div', 'No friends yet. Add one by username.', 'netmsg');
       (netList || []).forEach(function (r) {
-        nEl('div', r.username + ' · ' + r.rating + (r.status === 'accepted' ? '' : r.incoming ? ' · wants to be friends' : ' · request sent'), 'netmsg');
+        netPaint(nEl('div', r.username + ' · ' + r.rating + (r.status === 'accepted' ? '' : r.incoming ? ' · wants to be friends' : ' · request sent'), 'netmsg'), r.executions, r.spared);
         if (r.status !== 'accepted' && r.incoming) nBtn('Accept ' + r.username, function () { netFriend('accept_friend', { p_other: r.id }); });
         nBtn('Remove ' + r.username, function () { netFriend('remove_friend', { p_other: r.id }); });
       });
@@ -18499,7 +18506,8 @@
       return;
     }
     if (netAvatar) nEl('img', '', 'netava').src = netAvatar;
-    nEl('div', netName + ' · ELO ' + netRating + (netLast ? ' ' + netLast : ''), 'nethead');
+    a = netPaint(nEl('div', netName + ' · ELO ' + netRating + (netLast ? ' ' + netLast : ''), 'nethead'), netEx, netSp);
+    nEl('div', (a ? a + ' · ' : '') + netEx + ' executed · ' + netSp + ' spared', 'netmsg');
     if (netFinding) { nEl('div', 'Looking for an opponent…', 'netmsg'); nBtn('Cancel search', netStopFind); return; }
     nBtn('Find a match', netFind);
     nBtn('New game with an invite link', netCreate);
@@ -18557,9 +18565,13 @@
     });
   }
   function netMe(then) {
-    sb.from('profiles').select('username,rating,avatar').eq('id', netUser.id).maybeSingle().then(function (res) {
-      if (res.data) { netName = res.data.username; netRating = res.data.rating; netAvatar = netPicOk(res.data.avatar) ? res.data.avatar : ''; }
+    function got(res) {
+      if (res.data) { netName = res.data.username; netRating = res.data.rating; netAvatar = netPicOk(res.data.avatar) ? res.data.avatar : ''; netEx = res.data.executions || 0; netSp = res.data.spared || 0; }
       netPanel(); homeRefresh(); if (then) then();
+    }
+    sb.from('profiles').select('username,rating,avatar,executions,spared').eq('id', netUser.id).maybeSingle().then(function (res) {
+      if (res.error) return sb.from('profiles').select('username,rating,avatar').eq('id', netUser.id).maybeSingle().then(got);
+      got(res);
     });
   }
   function netSigned(user) { netUser = user; netMsg = ''; netName = netName || 'player'; netMe(netAuto); }
@@ -18623,7 +18635,7 @@
     if (NET && NET.chan) sb.removeChannel(NET.chan);
     if (NET && NET.me === 'black') camFlip();
     resetBoard(); netQueue = []; netRnd = null; netMsg = ''; netLast = ''; netFinding = null; netView = 'main'; setMode('online');
-    NET = { id: row.id, code: row.code, me: row.white === netUser.id ? 'white' : 'black', white: row.white, black: row.black, status: row.status, result: row.result, moves: [], ply: 0, oppName: '', chan: null, reported: row.status === 'done' };
+    NET = { id: row.id, code: row.code, me: row.white === netUser.id ? 'white' : 'black', white: row.white, black: row.black, status: row.status, result: row.result, moves: [], ply: 0, oppName: '', chan: null, reported: row.status === 'done', matched: !!row.matched, fateShown: !!row.fate, asking: false };
     for (i = 0; i < ms.length; i++) { if (!netApply(ms[i], true)) break; NET.moves.push(ms[i]); }
     NET.ply = NET.moves.length;
     turn = other(turn); endTurn();
@@ -18633,6 +18645,56 @@
     netNames(); netPanel(); netEl.classList.remove('open');
     if (NET.status === 'waiting') netEl.classList.add('open');
     if (NET.status === 'active' && !NET.moves.length) netVersus();
+    if (NET.status === 'done' && NET.result && NET.result !== 'draw' && !row.fate && NET.result === NET.me) netAskFate();
+  }
+  // A name is drawn by how its owner treats beaten kings, once five verdicts are in: red for those who execute, pale blue for those who spare.
+  function netStyle(ex, sp) {
+    var n = (ex || 0) + (sp || 0), r = n ? ex / n : 0.5;
+    if (n < 5) return { c: '', s: '', t: '' };
+    if (r >= 0.8) return { c: '#e0342f', s: '0 0 10px rgba(224,52,47,0.7)', t: 'Tyrant' };
+    if (r >= 0.6) return { c: '#e58a6a', s: '', t: 'Ruthless' };
+    if (r > 0.4) return { c: '#d8b36a', s: '', t: 'Even-handed' };
+    if (r > 0.2) return { c: '#9cc7e8', s: '', t: 'Clement' };
+    return { c: '#e8f4ff', s: '0 0 10px rgba(140,200,255,0.8)', t: 'Merciful' };
+  }
+  function netPaint(el, ex, sp) { var st = netStyle(ex, sp); if (st.c) el.style.color = st.c; if (st.s) el.style.textShadow = st.s; return st.t; }
+  // The verdict. Whoever wins, by checkmate or by resignation, chooses: execute the king, or spare him.
+  // In matchmade games an execution is worth one more point to the winner, and mercy costs the loser two points fewer.
+  var fateEl = document.getElementById('fate'), fateTimer = null;
+  function netRefresh() {
+    if (!sb || !netUser) return;
+    sb.rpc('my_history', { p_limit: 1 }).then(function (h) {
+      var row = h.data && h.data[0];
+      if (row) netLast = row.disputed ? '(result disputed, no rating change)' : row.delta != null ? '(' + (row.delta >= 0 ? '+' : '') + row.delta + ')' : '';
+      netMe();
+    });
+  }
+  function netPlayFate(f) {
+    if (!NET || NET.fateShown) return;
+    NET.fateShown = true; clearTimeout(fateTimer); fateEl.className = '';
+    if (f === 'execute') { if (!cine && !moving) startGallows(other(NET.result), NET.code.charCodeAt(0) % 2 === 0); }
+    else sqLabel.textContent = NET.result === NET.me ? 'You spared the king' : 'Your king was spared';
+    setTimeout(netRefresh, 1500);
+  }
+  function netAskFate() {
+    if (!NET || NET.fateShown || NET.asking) return;
+    NET.asking = true;
+    var id = NET.id, code = NET.code, m = NET.matched, e;
+    function choose(f) {
+      clearTimeout(fateTimer); fateEl.className = '';
+      sb.rpc('choose_fate', { p_code: code, p_fate: f }).then(function (res) { if (NET && NET.id === id) netPlayFate(res.error ? f : (res.data || f)); });
+    }
+    function btn(text, cls, f) { var b = document.createElement('button'); b.className = 'finrow ' + cls; b.textContent = text; b.addEventListener('click', function () { choose(f); }); fateEl.appendChild(b); }
+    fateEl.innerHTML = '';
+    e = document.createElement('div'); e.className = 'fate-head'; e.textContent = 'Victory. Decide the king\u2019s fate.'; fateEl.appendChild(e);
+    btn('Execute' + (m ? ' \u00B7 +1 ELO for you' : ''), 'fate-x', 'execute'); btn('Spare' + (m ? ' \u00B7 they lose 2 fewer' : ''), 'fate-s', 'spare');
+    if (!m) { e = document.createElement('div'); e.className = 'netmsg'; e.textContent = 'No ELO bonus in invite games.'; fateEl.appendChild(e); }
+    fateEl.className = 'on';
+    fateTimer = setTimeout(function () { choose('execute'); }, 20000);
+  }
+  function netFateTurn(id) {                           // once the result is in: the winner is asked, the loser waits to hear
+    if (!NET || NET.id !== id || NET.fateShown || !NET.result || NET.result === 'draw') return;
+    if (NET.result === NET.me) netAskFate(); else sqLabel.textContent = 'Your king awaits the verdict\u2026';
   }
   // The face-off shown when two players are paired, built after Tower Clash's: names, ratings, colours, and the record between them.
   var vsEl = document.getElementById('vs'), vsTimer = null;
@@ -18656,6 +18718,9 @@
     names = vsEl.querySelectorAll('.vs-name'); rates = vsEl.querySelectorAll('.vs-rate'); rec = vsEl.querySelector('.vs-record');
     function pic(i, a) { var d = vsEl.querySelectorAll('.vs-disc')[i]; if (!d || !netPicOk(a)) return; d.textContent = ''; d.style.backgroundImage = 'url("' + a + '")'; d.style.backgroundSize = 'cover'; d.style.backgroundPosition = 'center'; }
     names[0].textContent = netName; rates[0].textContent = netRating ? 'ELO ' + netRating : ''; names[1].textContent = 'Opponent'; pic(0, netAvatar);
+    function title(i, ex, sp) { var t = netPaint(names[i], ex, sp), c = vsEl.querySelectorAll('.vs-col')[i]; if (t && c) c.textContent += ' \u00B7 ' + t; }
+    title(0, netEx, netSp);
+    if (oppId) sb.from('profiles').select('executions,spared').eq('id', oppId).maybeSingle().then(function (res) { if (res.data && NET && NET.id === id) title(1, res.data.executions, res.data.spared); });
     if (oppId) {
       sb.from('profiles').select('username,rating,avatar').eq('id', oppId).maybeSingle().then(function (res) { if (res.data && NET && NET.id === id) { names[1].textContent = res.data.username; rates[1].textContent = 'ELO ' + res.data.rating; pic(1, res.data.avatar); } });
       sb.rpc('head_to_head', { p_other: oppId }).then(function (res) {
@@ -18684,6 +18749,7 @@
       sqLabel.textContent = row.result === NET.me ? 'Your opponent resigned. You win' : 'Result disputed';
       netReport(NET.me);
     } else if (was === 'waiting' && NET.status === 'active') { netEl.classList.remove('open'); status(); netVersus(); }
+    if (row.fate && !NET.fateShown) netPlayFate(row.fate);
     netNames(); netPanel();
   }
   function netSend(piece, m) {
@@ -18700,6 +18766,7 @@
     NET.reported = true; var id = NET.id;
     sb.rpc('report_result', { p_code: NET.code, p_result: res }).then(function (r) {
       if (r.error) return;
+      netFateTurn(id);
       sb.rpc('my_history', { p_limit: 1 }).then(function (h) {
         var row = h.data && h.data[0];
         netLast = row && row.disputed ? '(result disputed, no rating change)' : row && row.delta != null ? '(' + (row.delta >= 0 ? '+' : '') + row.delta + ')' : '';
