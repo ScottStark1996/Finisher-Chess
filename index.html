@@ -154,6 +154,10 @@
   .nethero { display: flex; align-items: center; gap: 10px; padding: 2px 4px; flex: none; }
   #mat { position: fixed; top: 44px; left: 16px; right: 16px; font-size: 13px; line-height: 1.55; pointer-events: none; transition: opacity .4s; text-shadow: 0 1px 2px #000; }
   #mat .mn { opacity: .8; margin-right: 6px; }
+  #mat .mc { display: inline-block; min-width: 40px; text-align: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.35; background: #1d1a26cc; border: 1px solid #4a3f2a; border-radius: 7px; padding: 0 6px; margin-right: 8px; text-shadow: none; }
+  #mat .mc.on { border-color: #d8b36a; color: #f1d08a; background: #2a2212e6; }
+  #mat .mc.low { color: #ff6a5e; }
+  #mat .mc.on.low { border-color: #e0342f; background: #3a1210e6; }
   #mat .mw { color: #f1ead9; font-size: 15px; letter-spacing: -1px; }
   #mat .mb { color: #8d86a0; font-size: 15px; letter-spacing: -1px; }
   #mat .ml { color: #d8b36a; margin-left: 6px; font-variant-numeric: tabular-nums; }
@@ -18634,6 +18638,7 @@
     c = netPaint(aEl(b, 'div', 'nethead', netName + ' · ELO ' + netRating + (netLast ? ' ' + netLast : '')), netEx, netSp);
     aEl(b, 'div', 'netmsg', (c ? c + ' · ' : '') + netEx + ' executed · ' + netSp + ' spared');
     if (netFinding) { nEl('div', 'Looking for an opponent…', 'netmsg'); nBtn('Cancel search', netStopFind); return; }
+    nEl('div', 'Online games give each player 10 minutes.', 'netmsg');
     nBtn('Find a match', netFind);
     nBtn('New game with an invite link', netCreate);
     a = nIn('Game code'); nBtn('Join with a code', function () { netJoin(a.value); });
@@ -18704,7 +18709,8 @@
     var code = '', A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', i;
     if (netBusy()) return;
     for (i = 0; i < 6; i++) code += A.charAt(Math.floor(Math.random() * A.length));
-    sb.from('games').insert({ code: code, white: netUser.id }).select().single().then(function (res) { if (res.error) return netNote(netErr(res.error)); netOpen(res.data); });
+    var sent = Date.now();
+    sb.from('games').insert({ code: code, white: netUser.id }).select().single().then(function (res) { if (res.error) return netNote(netErr(res.error)); netSync(res.data.updated_at, sent); netOpen(res.data); });
   }
   function netJoin(code) {
     code = (code || '').trim().toUpperCase(); if (!code) return netNote('Enter a game code.');
@@ -18715,7 +18721,7 @@
       if (row.black || row.status !== 'waiting') return netNote('That game already has two players.');
       sb.from('games').update({ black: netUser.id, status: 'active' }).eq('id', row.id).is('black', null).select().single().then(function (r2) {
         if (r2.error || !r2.data) return netNote('Could not join. Someone else may have got there first.');
-        netOpen(r2.data);
+        netOpen(r2.data);      // (its stamp is the moment the game began)
       });
     });
   }
@@ -18750,7 +18756,7 @@
     ms = legalMoves(piece);
     for (i = 0; i < ms.length; i++) if (ms[i].f === mv.f && ms[i].r === mv.r) { m = ms[i]; break; }
     if (!m) return false;
-    if (quiet) netQuiet(piece, m); else { netRnd = [mv.x, mv.y]; deselect(); startMove(piece, m); }
+    if (quiet) netQuiet(piece, m); else { netRnd = [mv.x, mv.y]; if (NET) NET.animAcc = 0; deselect(); startMove(piece, m); }
     return true;
   }
   function netOpen(row) {
@@ -18759,17 +18765,18 @@
     if (NET && NET.chan) sb.removeChannel(NET.chan);
     if (NET && NET.me === 'black') camFlip();
     resetBoard(); netQueue = []; netRnd = null; netMsg = ''; netLast = ''; netFinding = null; netView = 'main'; setMode('online');
-    NET = { id: row.id, code: row.code, me: row.white === netUser.id ? 'white' : 'black', white: row.white, black: row.black, status: row.status, result: row.result, moves: [], ply: 0, oppName: '', chan: null, reported: row.status === 'done', matched: !!row.matched, fateShown: !!row.fate, asking: false };
+    NET = { id: row.id, code: row.code, me: row.white === netUser.id ? 'white' : 'black', white: row.white, black: row.black, status: row.status, result: row.result, moves: [], ply: 0, oppName: '', chan: null, reported: row.status === 'done', matched: !!row.matched, fateShown: !!row.fate, asking: false, t0: 0, anim: 0, animFor: -1, animAcc: 0, flag: '', untimed: false };
     for (i = 0; i < ms.length; i++) { if (!netApply(ms[i], true)) break; NET.moves.push(ms[i]); }
     NET.ply = NET.moves.length;
     turn = other(turn); endTurn();
+    if (NET.moves.length) NET.anim = 1500; else if (row.status === 'active') NET.t0 = netStamp(row.updated_at) + NET_T0;      // (clocks: a rejoined game allows a little for the last move; a new one starts White's clock shortly after the pairing)
     if (NET.status === 'done' && !gameOver) { gameOver = true; sqLabel.textContent = 'Game over'; }
     if (NET.me === 'black') camFlip();
     NET.chan = sb.channel('game-' + NET.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: 'id=eq.' + NET.id }, function (p) { netRow(p.new); }).subscribe();
     netNames(); netPanel(); netEl.classList.remove('open');
     if (NET.status === 'waiting') netEl.classList.add('open');
     if (NET.status === 'active' && !NET.moves.length) netVersus();
-    if (NET.status === 'done' && NET.result && NET.result !== 'draw' && !row.fate && NET.result === NET.me) netAskFate();
+    if (NET.status === 'done' && NET.result && NET.result !== 'draw' && !row.fate && NET.result === NET.me) mateAfter(netAskFate);
   }
   // ---------- Account page ----------
   // One screen for the player: picture, name, record, verdicts, recent games and friends. It reads the same account the online panel uses.
@@ -19002,25 +19009,33 @@
   }
   function netRow(row) {
     if (!NET || !row || row.id !== NET.id) return;
-    var ms = row.moves || [], was = NET.status, mv;
+    var ms = row.moves || [], was = NET.status, mv, th = netThinker(), tl = NET.status === 'active' && netTimed() ? netClock(th) : 1e9;
+    if (!NET.moves.length && !ms.length && row.status === 'active') NET.t0 = netStamp(row.updated_at) + NET_T0;
     NET.black = row.black; if (NET.status !== 'done') { NET.status = row.status; NET.result = row.result; }
-    while (NET.moves.length < ms.length) { mv = ms[NET.moves.length]; NET.moves.push(mv); netQueue.push(mv); }
+    while (NET.moves.length < ms.length) { mv = ms[NET.moves.length]; netTidy(mv); NET.moves.push(mv); netQueue.push(mv); }
     NET.ply = Math.max(NET.ply, ms.length);
     if (row.status === 'done' && !gameOver && !moving && !cine && !netQueue.length && NET.moves.length === ms.length) {
       // It ended with no checkmate on this board and no resignation from this side: the other player gave up, so this side reports the win.
-      gameOver = true; deselect(); NET.result = NET.me;
-      sqLabel.textContent = row.result === NET.me ? 'Your opponent resigned. You win' : 'Result disputed';
-      netReport(NET.me);
+      if (row.result === other(NET.me) && th === NET.me && tl <= 15000) { NET.status = 'active'; netFlag(NET.me); netReport(NET.result); }      // (the other player called time on me, and my own clock agrees)
+      else if (row.result === NET.me && th !== NET.me && tl <= 5000) { NET.status = 'active'; netFlag(th); netReport(NET.me); }                // (his own clock ran out)
+      else {
+        gameOver = true; deselect(); NET.result = NET.me;
+        sqLabel.textContent = row.result === NET.me ? 'Your opponent resigned. You win' : 'Result disputed';
+        netReport(NET.me);
+      }
     } else if (was === 'waiting' && NET.status === 'active') { netEl.classList.remove('open'); status(); netVersus(); }
     if (row.fate && !NET.fateShown) netPlayFate(row.fate);
     netNames(); netPanel();
   }
   function netSend(piece, m) {
     netRnd = [Math.random(), Math.random()];
-    var n = NET.ply, mv = { a: piece.userData.file, b: piece.userData.rank, f: m.f, r: m.r, x: netRnd[0], y: netRnd[1] };
+    var n = NET.ply, sent = Date.now(), mv = { a: piece.userData.file, b: piece.userData.rank, f: m.f, r: m.r, x: netRnd[0], y: netRnd[1] };
+    if (netTimed()) { mv.s = Math.round(netNow()); mv.c = Math.max(0, Math.round(netClock(NET.me))); }       // (the clock: when it was sent, and what I had left)
+    NET.animAcc = 0;
     NET.ply = n + 1; NET.moves.push(mv);
-    sb.from('games').update({ moves: NET.moves, ply: n + 1 }).eq('id', NET.id).eq('ply', n).select('ply').then(function (res) {
+    sb.from('games').update({ moves: NET.moves, ply: n + 1 }).eq('id', NET.id).eq('ply', n).select('ply,updated_at').then(function (res) {
       if (res.error || !res.data || !res.data.length) netNote('That move did not reach the server. Check your connection, then reload the page.');
+      else netSync(res.data[0].updated_at, sent);
     });
   }
   // Both players report how the game ended. The first report moves the ratings; a matching second one confirms it, a different one marks it disputed and undoes them.
@@ -19038,6 +19053,7 @@
     });
   }
   function netAfterTurn(check, any) {
+    NET.anim = NET.animAcc; NET.animFor = NET.moves.length - netQueue.length;       // (the move has finished playing here: the next clock may run)
     if (!any) { NET.status = 'done'; NET.result = check ? other(turn) : 'draw'; netReport(NET.result); }
     netPanel();
   }
@@ -19053,6 +19069,7 @@
     NET = null; netQueue = []; netRnd = null; netMsg = ''; resetBoard(); status(); netPanel();
   }
   function netTick() {
+    netClockTick();
     if (!NET || moving || cine || gameOver || !netQueue.length) return;
     if (!netApply(netQueue.shift(), false)) { netQueue = []; netNote('The two boards disagree. Reload the page to catch up.'); }
   }
@@ -19071,7 +19088,7 @@
 
   // ---------- Captured pieces and the points lead ----------
   // Read straight off the board after each move, so it is right after a reload or a rejoin too.
-  var matEl = document.getElementById('mat'), matKey = '', MATV = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, MAT0 = { p: 8, n: 2, b: 2, r: 2, q: 1 }, MATG = { q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
+  var matEl = document.getElementById('mat'), matClk = null, matKey = '', MATV = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, MAT0 = { p: 8, n: 2, b: 2, r: 2, q: 1 }, MATG = { q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
   function matRefresh() {
     if (moving || cine) return;
     var have = { white: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 }, black: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 } }, sc = { white: 0, black: 0 }, lost = {}, f, r, q, key;
@@ -19081,15 +19098,16 @@
       ['q', 'r', 'b', 'n'].forEach(function (t) { var d = MAT0[t] - have[side][t]; if (d < 0) { promo -= d; d = 0; } L[t] = d; });
       L.p = Math.max(0, MAT0.p - have[side].p - promo); lost[side] = L;
     });
-    key = JSON.stringify(lost) + sc.white + ',' + sc.black + (NET ? NET.me + NET.oppName + netRating : '');
+    key = JSON.stringify(lost) + sc.white + ',' + sc.black + (NET ? NET.id + NET.me + NET.oppName + netRating : '');
     if (key === matKey) return;
-    matKey = key; matEl.innerHTML = '';
+    matKey = key; matEl.innerHTML = ''; matClk = NET ? {} : null;
     ['black', 'white'].forEach(function (side) {
       var row = document.createElement('div'), nm = document.createElement('span'), caps = document.createElement('span'), lead = document.createElement('span'), them = other(side), g = '', d = sc[side] - sc[them];
       nm.className = 'mn'; nm.textContent = NET ? (side === NET.me ? 'You (' + netRating + ')' : NET.oppName || 'Opponent') : side === 'white' ? 'White' : 'Black';
       ['q', 'r', 'b', 'n', 'p'].forEach(function (t) { for (var i = 0; i < lost[them][t]; i++) g += MATG[t] + '\uFE0E'; });
       caps.className = them === 'white' ? 'mw' : 'mb'; caps.textContent = g;
       lead.className = 'ml'; lead.textContent = d > 0 ? '+' + d : '';
+      if (matClk) { matClk[side] = document.createElement('span'); matClk[side].className = 'mc'; matClk[side].style.display = 'none'; row.appendChild(matClk[side]); }
       row.appendChild(nm); row.appendChild(caps); row.appendChild(lead); matEl.appendChild(row);
     });
   }
@@ -19452,6 +19470,67 @@
   mateEl.addEventListener('click', function () { if (mateOn && mateT > 0.8 && mateT < 2.3) mateT = 2.3; });      // (a tap moves it along)
   // ---------- end of the checkmate banner ----------
 
+  // ---------- The clock: ten minutes each ----------
+  // Every move carries the moment it was sent (s) and what its player then had left (c), so both screens work the clocks out the same way and a reload loses nothing.
+  // A player's time runs from the end of the other side's move as it plays on screen (finishers are not charged to anyone) until he sends his own.
+  // Times are kept on the server's clock, read off the stamp it puts on each saved move.
+  var NET_T = 600000, NET_T0 = 10000, NET_GRACE = 8000, netOff = 0;
+  function netStamp(s) { var t = Date.parse(String(s || '').replace(/(\.\d{3})\d+/, '$1')); return isNaN(t) ? 0 : t; }
+  function netSync(stamp, sent) { var t = netStamp(stamp); if (t) netOff = t - (sent + Date.now()) / 2; }
+  function netNow() { return Date.now() + netOff; }
+  function netThinker() { return NET.moves.length % 2 === 0 ? 'white' : 'black'; }
+  function netTimed() {
+    var i, m;
+    if (!NET || NET.untimed) return false;
+    for (i = 0; i < NET.moves.length; i++) { m = NET.moves[i]; if (typeof m.s !== 'number' || typeof m.c !== 'number') { NET.untimed = true; return false; } }      // (a game begun before clocks existed stays untimed)
+    return true;
+  }
+  function netBank(side) {                             // what a side had left after its own last move
+    var i = NET.moves.length - 1;
+    if ((i % 2 === 0) !== (side === 'white')) i--;     // (White made moves 0, 2, 4…)
+    return i >= 0 ? NET.moves[i].c : NET_T;
+  }
+  function netClock(side) {
+    var n = NET.moves.length, bank = netBank(side), start;
+    if (side !== netThinker() || NET.status !== 'active') return bank;
+    if (n === 0) start = NET.t0; else { if (NET.animFor !== n) return bank; start = NET.moves[n - 1].s + NET.anim; }       // (held while the last move is still playing here)
+    return start ? bank - Math.max(0, netNow() - start) : bank;
+  }
+  function netTidy(mv) {                               // a move just in: its clock can only have gone down, and it was not sent in the future
+    var n = NET.moves.length;
+    if (typeof mv.c === 'number') mv.c = Math.max(0, Math.min(mv.c, netBank(n % 2 === 0 ? 'white' : 'black')));
+    if (typeof mv.s === 'number') { mv.s = Math.min(mv.s, netNow() + 1500); if (n && typeof NET.moves[n - 1].s === 'number') mv.s = Math.max(mv.s, NET.moves[n - 1].s); }
+  }
+  function netFlag(side) {                             // that side's time is gone
+    var mine = side === NET.me;
+    NET.status = 'done'; NET.result = other(side); NET.flag = side; gameOver = true; deselect();
+    sqLabel.textContent = mine ? 'You ran out of time' : 'Your opponent ran out of time. You win';
+    wordShow('Time', mine ? 'Your clock ran out' : 'Their clock ran out', mine ? 'x' : '', null);
+  }
+  function netClockTick() {
+    var who, left;
+    if (!NET || NET.status !== 'active' || gameOver || moving || cine || netQueue.length || mateOn || !NET.black || !netTimed()) return;
+    who = netThinker(); left = netClock(who);
+    // My own clock ends the game the moment it empties. The other player's is given a few seconds' grace, in case his move is already on its way.
+    if (who === NET.me ? left <= 0 : left <= -NET_GRACE) { netFlag(who); netReport(NET.result); netPanel(); }
+  }
+  function netClockDraw() {
+    var on = !!NET && !!NET.black && netTimed(), sides = ['white', 'black'], i, el, ms, sec, txt, cls;
+    if (!matClk) return;
+    for (i = 0; i < 2; i++) {
+      el = matClk[sides[i]]; if (!el) continue;
+      if (!on) { if (el.style.display !== 'none') el.style.display = 'none'; continue; }
+      ms = NET.flag === sides[i] ? 0 : Math.max(0, netClock(sides[i])); sec = Math.ceil(ms / 1000);
+      txt = Math.floor(sec / 60) + ':' + (sec % 60 < 10 ? '0' : '') + (sec % 60);
+      cls = 'mc' + (NET.status === 'active' && !gameOver && netThinker() === sides[i] ? ' on' : '') + (ms < 60000 ? ' low' : '');
+      if (el.style.display === 'none') el.style.display = '';
+      if (el.textContent !== txt) el.textContent = txt;
+      if (el.className !== cls) el.className = cls;
+    }
+  }
+  function netFrame(dt) { if (NET && (moving || cine)) NET.animAcc += dt * 1000; netClockDraw(); }
+  // ---------- end of the clock ----------
+
   // ---------- After the verdict: the word, then the result ----------
   // Once the scaffold scene has played, the verdict lands the way "Checkmate" did, and a screen follows with the winner crowned and what each rating gained or lost.
   var afterScene = null, resEl = document.getElementById('res'), resOn = false, resT = 0, resNums = [];
@@ -19521,7 +19600,7 @@
       }
       if (!NET || NET.id !== id) return;
       resShow({ head: iWon ? 'Victory' : 'Defeat', fate: f, win: side(won), lose: side(other(won)), again: again,
-        note: !m ? 'Invite game · no verdict bonus' : f === 'spare' ? 'Mercy · the spared king loses 2 fewer' : 'Execution · +1 ELO to the winner' });
+        note: (NET.flag ? 'Won on time · ' : '') + (!m ? 'Invite game · no verdict bonus' : f === 'spare' ? 'Mercy · the spared king loses 2 fewer' : 'Execution · +1 ELO to the winner') });
     }
     sb.from('profiles').select('id,username,rating,avatar,executions,spared').in('id', [W, B]).then(function (res) {
       var by = {}, i, r = res.data || [];
@@ -19648,7 +19727,7 @@
     }
 
     if (MODE === 'home' && !moving && !cine) { if (homeTheta === null) homeTheta = goal.theta; goal.theta += dt * 0.1; }      // (the board turns slowly behind the menu)
-    updateMoves(dt); matRefresh(); badgeTick(); decorTick(dt); mateTick(dt); sceneTick(); resTick(dt);
+    updateMoves(dt); matRefresh(); badgeTick(); decorTick(dt); mateTick(dt); sceneTick(); resTick(dt); netFrame(dt);
 
     glow.material.opacity = 0.4 + 0.2 * Math.sin(clock.elapsedTime * 4);
     renderer.render(scene, camera);
