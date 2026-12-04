@@ -66,9 +66,10 @@
   @keyframes mt-drift { from { letter-spacing: .07em; } to { letter-spacing: .1em; } }
   @keyframes mt-king { 0% { opacity: 0; transform: translateY(-8px) rotate(0deg); } 18% { opacity: 1; transform: translateY(0) rotate(0deg); } 45% { transform: rotate(-7deg); } 82% { transform: rotate(96deg); } 91% { transform: rotate(84deg); } 100% { opacity: 1; transform: rotate(90deg); } }
   @keyframes mt-sub { from { opacity: 0; transform: translateY(8px); } to { opacity: .9; transform: translateY(0); } }
-  #mate.mt-x .mt-word { color: #ff6a5e; text-shadow: 0 2px 0 #4a0d0b, 0 0 26px rgba(224,52,47,0.95), 0 0 70px rgba(224,52,47,0.55); }
+  #mate.mt-x .mt-word, #mate.mt-s .mt-word { font-size: min(13.4vw, 94px); }
+  #mate.mt-x .mt-word { color: #ff3a2e; text-shadow: 0 2px 0 #4a0806, 0 0 24px rgba(255,40,30,0.95), 0 0 70px rgba(224,30,24,0.6); }
   #mate.mt-x .mt-king { color: #c9c3d2; animation-name: mt-king-x; }
-  #mate.mt-s .mt-word { color: #eaf6ff; text-shadow: 0 2px 0 #1d3f5c, 0 0 26px rgba(120,190,255,0.9), 0 0 70px rgba(120,190,255,0.5); }
+  #mate.mt-s .mt-word { color: #4fa8ff; text-shadow: 0 2px 0 #0c2c52, 0 0 24px rgba(60,150,255,0.95), 0 0 70px rgba(60,150,255,0.55); }
   #mate.mt-s .mt-king { color: #f1d08a; text-shadow: 0 0 22px rgba(140,200,255,0.9); animation-name: mt-king-s; }
   #mate.mt-s .mt-flash { background: radial-gradient(ellipse at 50% 46%, rgba(235,246,255,0.95), rgba(95,160,230,0.35) 45%, rgba(0,0,0,0) 75%); }
   #mate.mt-s .mt-band { border-color: rgba(159,205,240,0.75); }
