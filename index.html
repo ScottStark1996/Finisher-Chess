@@ -18651,29 +18651,40 @@
     var was = netAvatar;
     netAvatar = data || ''; acctTop = true; homeRefresh(); netNote('Saving…');           // (shown at once, and put back if the save fails)
     sb.rpc('set_avatar', { p_avatar: data }).then(function (res) {
-      if (res.error) { netAvatar = was; acctTop = true; homeRefresh(); return netNote(/set_avatar|schema cache|not find/i.test(res.error.message || '') ? 'Profile pictures are not switched on for this game yet.' : netErr(res.error)); }
+      if (res.error) { netAvatar = was; acctTop = true; homeRefresh(); return netNote(/set_avatar|schema cache|not find/i.test(res.error.message || '') ? 'Profile pictures are not switched on for this game yet.' : 'The picture was not saved: ' + netErr(res.error)); }
       acctTop = true; netNote(data ? 'Picture saved.' : 'Picture removed.');
     });
   }
+  var netPicInp = null;
   function netPickAvatar() {
-    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-    inp.addEventListener('change', function () {
-      var f = inp.files && inp.files[0], rd; if (!f) return;
-      rd = new FileReader();
-      rd.onload = function () {
-        var im = new Image();
+    var inp = netPicInp;
+    if (!inp) {
+      // The chooser lives in the page itself: phones only hand back the chosen photo when it does.
+      inp = netPicInp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+      inp.style.cssText = 'position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0';
+      document.body.appendChild(inp);
+      inp.addEventListener('change', function () {
+        var f = inp.files && inp.files[0], im, url = '', rd;
+        if (!f) return;
+        acctTop = true; netNote('Reading the picture\u2026');
+        im = new Image();
         im.onload = function () {
-          var c = document.createElement('canvas'), g, sq = Math.min(im.width, im.height), out;
-          c.width = c.height = 160; g = c.getContext('2d'); g.drawImage(im, (im.width - sq) / 2, (im.height - sq) / 2, sq, sq, 0, 0, 160, 160);
-          out = c.toDataURL('image/jpeg', 0.8);
-          if (!netPicOk(out)) return netNote('That picture could not be used. Try another.');
+          var c = document.createElement('canvas'), g, w = im.naturalWidth || im.width, hh = im.naturalHeight || im.height, sq = Math.min(w, hh), out = '';
+          try {
+            c.width = c.height = 160; g = c.getContext('2d'); g.fillStyle = '#1d1a26'; g.fillRect(0, 0, 160, 160);
+            g.drawImage(im, (w - sq) / 2, (hh - sq) / 2, sq, sq, 0, 0, 160, 160);
+            out = c.toDataURL('image/jpeg', 0.8);
+          } catch (e) {}
+          if (url) try { URL.revokeObjectURL(url); } catch (e2) {}
+          if (!sq || !netPicOk(out)) return netNote('That picture could not be used. Try another.');
           netSetAvatar(out);
         };
-        im.onerror = function () { netNote('That file is not a picture this browser can open.'); };
-        im.src = rd.result;
-      };
-      rd.readAsDataURL(f);
-    });
+        im.onerror = function () { netNote('That file is not a picture this browser can open. Try another.'); };
+        try { url = URL.createObjectURL(f); im.src = url; }
+        catch (e) { rd = new FileReader(); rd.onload = function () { im.src = rd.result; }; rd.onerror = im.onerror; rd.readAsDataURL(f); }
+      });
+    }
+    inp.value = '';                                    // (so choosing the same photo twice still counts)
     inp.click();
   }
   function netAuth(email, pw, name) {
