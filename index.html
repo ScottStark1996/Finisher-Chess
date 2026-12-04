@@ -17897,11 +17897,6 @@
   execKingBishopBodyShot.face = function () { return execKingBishopBodyShot.picked.yaw; };
   execKingBishopBodyShot.title = 'Body Shot';
 
-  // CHECKMATE — "The Gallows": a scaffold out beyond the beaten king's own end of the board, and every piece left turned to
-  // look at it. He lets his hammer fall; two pawns of the other side walk him out, and up the steps; the noose is put on him;
-  // the lever is pulled. What is left standing afterwards stays there until the board is set up again.
-  var gallows = null;
-  function clearGallows() { if (!gallows) return; gallows.forEach(function (o) { if (o.parent) o.parent.remove(o); }); gallows = null; }
   // ---------- A draw: the two kings part with a nod ----------
   // They turn to face each other; a close look at one as he nods, then at the other; then each turns and walks his own way.
   function startDraw() {
@@ -17978,7 +17973,12 @@
     cine = c;
   }
 
-  function startGallows(loser, gu) {
+  // CHECKMATE — "The Gallows": a scaffold out beyond the beaten king's own end of the board, and every piece left turned to
+  // look at it. He lets his hammer fall; two pawns of the other side walk him out, and up the steps; the noose is put on him;
+  // the lever is pulled. What is left standing afterwards stays there until the board is set up again.
+  var gallows = null;
+  function clearGallows() { if (!gallows) return; gallows.forEach(function (o) { if (o.parent) o.parent.remove(o); }); gallows = null; }
+  function startGallows(loser, gu, stay) {
     var vic = firstOf('k', loser), win = other(loser);
     if (!vic || cine || moving) return;
     clearGallows();
@@ -18005,6 +18005,9 @@
     for (i = 0; i < 4; i++) { dl = Math.sqrt(Math.pow(PTS[i + 1][0] - PTS[i][0], 2) + Math.pow(PTS[i + 1][1] - PTS[i][1], 2)); CUM.push(CUM[i] + dl); TCU.push(TCU[i] + dl / SPD[i]); }
     var GU = !!gu, LX = X0 + 0.9, SLD = 0, LY = null, YT = BOARD_TOP + HP + 2.62, PL0 = null, cut = false, H0p = new THREE.Vector3(), H0q = new THREE.Quaternion(), LVX = GU ? X0 + 0.74 : X0 + 0.62, LVZ = GU ? ZC + sg * 0.64 : ZC - sg * 0.66, lunU, blade, gore = [], pool, streak;
     var T1 = 2.3, T_AR = T1 + TCU[4], T_TURN = T_AR + 0.6, T_N0 = T_TURN + 0.5, T_N1 = T_N0 + 1.1, T_LV = T_N1 + 0.4, T_LV1 = T_LV + 1.1, T_PULL = T_LV1 + 0.9, T_DROP = T_PULL + 0.25, T_JERK = T_DROP + 0.5, DUR = T_JERK + 4.6, DROP = 1.2, KSC = 1;
+    // A stay of execution runs the same scene to the hand on the lever, then back again: the noose off, a bow, and down the stairs a free man.
+    var STAY = !!stay, T_HOLD = T_LV1 + 0.75, TA = T_N0 - 0.2, TB = T1 + TCU[1] + 0.05, S1 = T_HOLD + (T_HOLD - TA) / 1.4, S2 = S1 + 2.6, S3 = S2 + (TA - TB) / 1.15;
+    if (STAY) DUR = S3 + 0.9;
     board.add(GG);
     // the scaffold: a floor laid out from the rim; the steps; the platform with its trap; the post and the beam; the lever
     function P(g, m, x, y, z) { return part(g, m, x, y, z, GG); }
@@ -18076,6 +18079,7 @@
     ESC.concat([EX]).forEach(function (p) { var j = hid.indexOf(p); if (j >= 0) hid.splice(j, 1); j = c.ghosts.indexOf(p); if (j >= 0) { c.ghosts.splice(j, 1); setGhost(p, false); } p.visible = true; p.userData.busy = true; });
     c.cutAB = [[T1 - 0.002, 0], [T1, 1]]; c.cutBC = [[T_TURN - 0.102, 0], [T_TURN - 0.1, 1]]; c.camW = [[0, 0], [0.4, 1], [DUR - 0.8, 1], [DUR, 0]];
     c.speed = [[0, 1], [T_DROP - 0.05, 1], [T_DROP + 0.05, 0.45], [T_JERK + 0.15, 0.45], [T_JERK + 0.5, 1]];
+    if (STAY) c.speed = [[0, 1]];
 
     var hRP = ham.position.clone(), hW0 = new THREE.Vector3(), hWQ = new THREE.Quaternion(), aR0 = A.armR.quaternion.clone(), aL0 = A.armL.quaternion.clone(), upR = A.upper.rotation.x, hdR = A.head.rotation.x, HAX = new THREE.Vector3(), qH = new THREE.Quaternion(), WP = { x: 0, z: 0, y: 0, yaw: 0, mv: 0 }, CA = new THREE.Vector3(), CL = new THREE.Vector3();
     vic.updateWorldMatrix(true, true); board.attach(ham); hW0.copy(ham.position); hWQ.copy(ham.quaternion); HAX.set(Math.cos(yaw0), 0, -Math.sin(yaw0)); props.push(ham);
@@ -18170,12 +18174,31 @@
       pool = P(cyl(0.26, 0.26, 0.012, 12), POOL, LX + 0.42, BOARD_TOP + HP + 0.047, ZC); streak = P(box(0.012, LY - 0.17 - BOARD_TOP - HP, 0.2), BLOOD, LX + 0.012, 0, ZC); gore.push(pool, streak);
     }
     pose(0); cams(0);
-    span(0, DUR, function () { var t = c.t, i; for (i = 0; i < hid.length; i++) hid[i].visible = t < 0.245 || t > DUR - 0.5; pose(t); cams(t); });
+    function stayT(t) {                                // the scene's own clock: on to the hand on the lever, then back, a pause for the bow, then back down the stairs
+      if (t <= T_HOLD) return t;
+      if (t <= S1) return T_HOLD - (t - T_HOLD) * 1.4;
+      if (t <= S2) return TA;
+      return Math.max(TB, TA - (t - S2) * 1.15);
+    }
+    var eHead0 = EU.head.rotation.x;
+    function stayMore(t) {                             // spared: he turns to the king who spared him and bows; the king answers with a nod; then he turns and goes
+      var base = GU ? PI / 2 : (sg > 0 ? PI : 0), d = Math.atan2(EX.position.x - vic.position.x, EX.position.z - vic.position.z) - base, k = ramp(t, S1, S1 + 0.4) * (1 - ramp(t, S2 - 0.35, S2)), b = pulse(t, S1 + 0.45, 0.6, 0.9), s, key;
+      while (d > PI) d -= 2 * PI;
+      while (d < -PI) d += 2 * PI;
+      if (t > S1) {
+        vic.quaternion.premultiply(q1.setFromAxisAngle(YAX, d * k + PI * ramp(t, S2, S2 + 0.55)));
+        A.upper.rotation.x += 0.6 * b; A.head.rotation.x += 0.25 * b;
+        vic.updateWorldMatrix(true, true);
+      }
+      EU.head.rotation.x = eHead0 + 0.38 * pulse(t, S1 + 1.35, 0.4, 0.6);
+      if (t > S2 + 0.3) { s = c.shots[2]; for (key in c.shots[1]) s[key] = c.shots[1][key]; }
+    }
+    span(0, DUR, function () { var t = c.t, i, x = STAY ? stayT(t) : t; for (i = 0; i < hid.length; i++) hid[i].visible = t < 0.245 || t > DUR - 0.5; pose(x); cams(STAY ? (t < S2 ? Math.min(x, T_HOLD) : x) : t); if (STAY) stayMore(t); });
     at(0.95, function () { c.shake = 0.25; burst(hW0.x, BOARD_TOP + 0.1, hW0.z, 0xcbb994, 8, 1.2, 0); });
-    at(T_PULL + 0.2, function () { c.shake = 0.2; });
-    at(T_JERK, function () { c.shake = 0.7; if (GU) burst(LX + 0.12, LY, ZC, 0x7a0c0c, 26, 2.4, 0); else burst(X0, BOARD_TOP + HP - 0.3, ZC, 0xcbb994, 10, 1.0, 0); });
-    if (GU) [0.3, 0.7, 1.2].forEach(function (d) { at(T_JERK + d, function () { burst(LX + 0.1, LY, ZC, 0x7a0c0c, 10, 1.3, 0); }); });
-    c.end = function () { hid.forEach(function (f) { f.visible = true; }); gallows = props; pose(DUR); };
+    at(T_PULL + 0.2, function () { if (!STAY) c.shake = 0.2; });
+    at(T_JERK, function () { if (STAY) return; c.shake = 0.7; if (GU) burst(LX + 0.12, LY, ZC, 0x7a0c0c, 26, 2.4, 0); else burst(X0, BOARD_TOP + HP - 0.3, ZC, 0xcbb994, 10, 1.0, 0); });
+    if (GU && !STAY) [0.3, 0.7, 1.2].forEach(function (d) { at(T_JERK + d, function () { burst(LX + 0.1, LY, ZC, 0x7a0c0c, 10, 1.3, 0); }); });
+    c.end = function () { hid.forEach(function (f) { f.visible = true; }); gallows = props; pose(STAY ? stayT(DUR) : DUR); if (STAY) stayMore(DUR); };
     c.dbg = { D: 0, T: { t1: T1, ar: T_AR, n0: T_N0, n1: T_N1, pull: T_PULL, drop: T_DROP, jerk: T_JERK, dur: DUR }, st: function () { return { X0: X0, ZC: ZC }; },
       m: function () { var o3 = {}, a = new THREE.Vector3(); o3.k = [vic.position.x, vic.position.y, vic.position.z]; A.upper.localToWorld(a.set(0, 0.58, 0.02)); o3.nk = [a.x, a.y, a.z]; o3.lp = [loop.position.x, loop.position.y, loop.position.z]; o3.ex = [EX.position.x, EX.position.y, EX.position.z]; o3.g1 = ESC.length ? [ESC[0].position.x, ESC[0].position.y, ESC[0].position.z] : [0, 0, 0]; o3.n = [ESC.length];
         _box.setFromObject(A.upper.parent); o3.klow = _box.min.y - BOARD_TOP; return o3; } };
@@ -18332,6 +18355,8 @@
     });
     row('Checkmate · The Gallows', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startGallows(other(testSide)); });
     row('Checkmate · The Guillotine', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startGallows(other(testSide), true); });
+    row('Mercy · Stay of Execution (Gallows)', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startGallows(other(testSide), false, true); });
+    row('Mercy · Stay of Execution (Guillotine)', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startGallows(other(testSide), true, true); });
     row('Draw · Parting Ways', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Stalemate — draw'; startDraw(); });
     row('Reset board', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); }, 'finrow finreset');
     btn.addEventListener('click', function () { panel.classList.toggle('open'); });
@@ -18673,7 +18698,7 @@
     if (!NET || NET.fateShown) return;
     NET.fateShown = true; clearTimeout(fateTimer); fateEl.className = '';
     if (f === 'execute') { if (!cine && !moving) startGallows(other(NET.result), NET.code.charCodeAt(0) % 2 === 0); }
-    else sqLabel.textContent = NET.result === NET.me ? 'You spared the king' : 'Your king was spared';
+    else { if (!cine && !moving) startGallows(other(NET.result), NET.code.charCodeAt(0) % 2 === 0, true); sqLabel.textContent = NET.result === NET.me ? 'You spared the king' : 'Your king was spared'; }
     setTimeout(netRefresh, 1500);
   }
   function netAskFate() {
