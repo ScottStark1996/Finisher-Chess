@@ -45,6 +45,64 @@
   .netava { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; align-self: center; border: 2px solid #d8b36a; }
   .nethead { color: #d8b36a; font-weight: 600; padding: 2px 4px; }
   .netmsg { font-size: 13px; opacity: .85; padding: 0 4px; }
+  #mate { position: fixed; inset: 0; z-index: 8; display: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  #mate.on { display: block; }
+  #mate.leaving { transition: opacity 280ms ease-in; opacity: 0; }
+  body.cine #mate { display: none; }
+  .mt-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.72) 70%, rgba(0,0,0,0.9) 100%); animation: mt-fade 300ms ease-out both; }
+  .mt-band { position: absolute; left: 0; right: 0; top: 46%; height: min(56vw, 270px); transform: translateY(-50%) scaleX(0); transform-origin: 50% 50%;
+    background: linear-gradient(90deg, rgba(0,0,0,0), rgba(6,3,3,0.86) 16%, rgba(6,3,3,0.86) 84%, rgba(0,0,0,0));
+    border-top: 1px solid rgba(216,179,106,0.75); border-bottom: 1px solid rgba(216,179,106,0.75); animation: mt-band 380ms cubic-bezier(.2,.8,.2,1) 60ms both; }
+  .mt-flash { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 46%, rgba(255,236,200,0.95), rgba(224,52,47,0.35) 45%, rgba(0,0,0,0) 75%); opacity: 0; animation: mt-flash 520ms ease-out 300ms both; }
+  .mt-box { position: absolute; left: 0; right: 0; top: 46%; transform: translateY(-50%); text-align: center; }
+  .mt-king { font-size: min(12vw, 60px); line-height: 1; margin-bottom: .42em; color: #d8b36a; text-shadow: 0 0 18px rgba(224,52,47,0.7); display: inline-block; transform-origin: 50% 92%; opacity: 0; animation: mt-king 1150ms cubic-bezier(.5,0,.6,1) 420ms both; }
+  .mt-word { font-size: min(11.4vw, 80px); font-weight: 900; letter-spacing: .07em; margin-right: -.07em; text-transform: uppercase; line-height: 1.05; color: #f1d08a;
+    text-shadow: 0 2px 0 #6e1512, 0 0 26px rgba(224,52,47,0.85), 0 0 60px rgba(224,52,47,0.45); opacity: 0; animation: mt-word 460ms cubic-bezier(.2,.9,.25,1) 240ms both, mt-drift 2400ms linear 700ms both; }
+  .mt-sub { font-size: min(4.3vw, 20px); font-weight: 600; letter-spacing: .3em; margin-right: -.3em; text-transform: uppercase; color: #e9e2d3; margin-top: 10px; opacity: 0; animation: mt-sub 500ms ease-out 900ms both; }
+  @keyframes mt-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes mt-band { from { transform: translateY(-50%) scaleX(0); opacity: 0; } to { transform: translateY(-50%) scaleX(1); opacity: 1; } }
+  @keyframes mt-flash { 0% { opacity: 0; } 10% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes mt-word { 0% { opacity: 0; transform: scale(2.7); filter: blur(6px); } 55% { opacity: 1; transform: scale(0.94); filter: blur(0); } 100% { opacity: 1; transform: scale(1); filter: blur(0); } }
+  @keyframes mt-drift { from { letter-spacing: .07em; } to { letter-spacing: .1em; } }
+  @keyframes mt-king { 0% { opacity: 0; transform: translateY(-8px) rotate(0deg); } 18% { opacity: 1; transform: translateY(0) rotate(0deg); } 45% { transform: rotate(-7deg); } 82% { transform: rotate(96deg); } 91% { transform: rotate(84deg); } 100% { opacity: 1; transform: rotate(90deg); } }
+  @keyframes mt-sub { from { opacity: 0; transform: translateY(8px); } to { opacity: .9; transform: translateY(0); } }
+  #mate.mt-x .mt-word { color: #ff6a5e; text-shadow: 0 2px 0 #4a0d0b, 0 0 26px rgba(224,52,47,0.95), 0 0 70px rgba(224,52,47,0.55); }
+  #mate.mt-x .mt-king { color: #c9c3d2; animation-name: mt-king-x; }
+  #mate.mt-s .mt-word { color: #eaf6ff; text-shadow: 0 2px 0 #1d3f5c, 0 0 26px rgba(120,190,255,0.9), 0 0 70px rgba(120,190,255,0.5); }
+  #mate.mt-s .mt-king { color: #f1d08a; text-shadow: 0 0 22px rgba(140,200,255,0.9); animation-name: mt-king-s; }
+  #mate.mt-s .mt-flash { background: radial-gradient(ellipse at 50% 46%, rgba(235,246,255,0.95), rgba(95,160,230,0.35) 45%, rgba(0,0,0,0) 75%); }
+  #mate.mt-s .mt-band { border-color: rgba(159,205,240,0.75); }
+  @keyframes mt-king-x { 0% { opacity: 0; transform: translateY(-8px); } 18% { opacity: 1; transform: translateY(0); } 55% { opacity: 1; transform: translateY(0) rotate(0deg); color: #c9c3d2; } 100% { opacity: .6; transform: translateY(0) rotate(90deg); color: #e0342f; } }
+  @keyframes mt-king-s { 0% { opacity: 0; transform: translateY(14px) scale(.8); } 60% { opacity: 1; transform: translateY(-4px) scale(1.12); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+  #res { position: fixed; inset: 0; z-index: 8; display: none; overflow-y: auto; box-sizing: border-box; padding: 18px 14px calc(18px + env(safe-area-inset-bottom));
+    background: radial-gradient(ellipse at 50% 40%, rgba(22,15,12,0.88), rgba(4,3,3,0.96)); animation: mt-fade 320ms ease-out both; }
+  #res.on { display: flex; }
+  body.cine #res { display: none; }
+  .rs-box { width: min(440px, 100%); margin: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .rs-head { font-size: min(9.5vw, 46px); font-weight: 900; letter-spacing: .14em; margin-right: -.14em; text-transform: uppercase; color: #f1d08a; text-shadow: 0 0 26px rgba(216,179,106,0.55); line-height: 1.1; }
+  .rs-def { color: #b9b3c4; text-shadow: none; }
+  .rs-row { display: flex; gap: 12px; width: 100%; align-items: stretch; margin-top: 18px; }
+  .rs-side { flex: 1; min-width: 0; background: #15121c; border: 1px solid #4a3f2a; border-radius: 16px; padding: 30px 8px 14px; display: flex; flex-direction: column; align-items: center; gap: 3px; animation: rs-in 420ms ease-out both; }
+  .rs-win { border-color: #d8b36a; box-shadow: 0 0 30px rgba(216,179,106,0.28); }
+  .rs-lose { animation-delay: 120ms; }
+  .rs-lose .rs-disc { filter: grayscale(.75) brightness(.72); }
+  .rs-pic { position: relative; width: min(25vw, 100px); height: min(25vw, 100px); flex: none; }
+  .rs-disc { width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 3px solid #d8b36a; background: #1d1a26 center / cover no-repeat; display: flex; align-items: center; justify-content: center;
+    font-size: min(14vw, 56px); line-height: 1; color: #d8b36a; }
+  .rs-w { background-color: #e9e2d3; color: #2a2433; } .rs-b { background-color: #1d1a26; color: #d8b36a; }
+  .rs-crown { position: absolute; left: 50%; top: -34%; width: 64%; height: 44%; transform: translateX(-50%) rotate(-7deg); filter: drop-shadow(0 3px 6px rgba(0,0,0,0.65)); animation: rs-crown 720ms cubic-bezier(.3,1.5,.5,1) 520ms both; }
+  .rs-tag { font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; padding: 4px 11px 4px 13px; border-radius: 999px; margin-top: 10px; border: 1px solid transparent; }
+  .rs-t-w { background: #d8b36a; color: #1a1408; } .rs-t-x { background: #4a1212; color: #ff9d96; border-color: #a33a3a; } .rs-t-s { background: #16283a; color: #bfe0f7; border-color: #5f89b3; }
+  .rs-name { font-size: 17px; font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 6px; }
+  .rs-col { font-size: 12px; opacity: .6; }
+  .rs-lab { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; opacity: .55; margin-top: 10px; }
+  .rs-elo { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .rs-delta { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; min-height: 24px; opacity: 0; animation: mt-sub 420ms ease-out 1000ms both; }
+  .rs-note { font-size: 13px; opacity: .75; }
+  .rs-btns { display: flex; gap: 10px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+  .rs-go { border-color: #d8b36a; color: #d8b36a; }
+  @keyframes rs-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes rs-crown { 0% { opacity: 0; transform: translate(-50%, -70px) rotate(-32deg); } 100% { opacity: 1; transform: translate(-50%, 0) rotate(-7deg); } }
   #acct { position: fixed; inset: 0; z-index: 8; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-sizing: border-box;
     background: #0d0b12; padding: calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom)); }
   #acct.open { display: block; }
@@ -174,6 +232,8 @@
 <div id="vs"></div>
 <div id="fate"></div>
 <div id="acct"></div>
+<div id="mate"></div>
+<div id="res"></div>
 <div id="home"><div id="homeBox">
   <div id="homeTitle">Finisher Chess</div>
   <div id="homeSub">Every capture is an execution</div>
@@ -1012,7 +1072,7 @@
     if (!any) {
       gameOver = true;
       sqLabel.textContent = check ? 'Checkmate — ' + (turn === 'white' ? 'Black' : 'White') + ' wins' : 'Stalemate — draw';
-      if (check) { if (!NET) startGallows(turn, netRand(1) < 0.5); } else startDraw();      // (online, the winner decides the king's fate first)
+      if (check) { mateShow(turn); if (!NET) mateAfter(function () { if (gameOver && !cine && !moving) { startGallows(turn, netRand(1) < 0.5); afterScene = function () { if (gameOver && !NET) fateWord('execute', turn, function () { if (gameOver && !NET) resShow(resLocal(turn)); }); }; } }); } else startDraw();      // (the word first; online, the winner then decides the king's fate)
     } else status(check ? ' — check!' : '');
     if (NET) netAfterTurn(check, any);
   }
@@ -18338,7 +18398,7 @@
   var PIECE_NAMES = { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' };
   var forcedExec = null, testSide = 'white';
   function resetBoard() {
-    deselect();
+    deselect(); mateCancel(); afterScene = null; resCancel();
     clearGallows();
     while (fighters.length) board.remove(fighters.pop());
     dying.length = 0; moving = null;
@@ -18403,6 +18463,8 @@
         }, 'finrow finsaved');
       });
     });
+    row('Checkmate · Full sequence (word, gallows, result)', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; mateShow(other(testSide)); mateAfter(function () { if (gameOver && !cine && !moving) { startGallows(other(testSide)); afterScene = function () { if (gameOver) fateWord('execute', other(testSide), function () { if (gameOver) resShow(resLocal(other(testSide))); }); }; } }); });
+    row('Result screen · online sample', function () { if (moving || cine) return; panel.classList.remove('open'); resShow({ head: 'Victory', fate: 'execute', note: 'Execution · +1 ELO to the winner', again: function () {}, win: { name: netName || 'You', col: 'white', avatar: netAvatar, ex: netEx, sp: netSp, me: true, now: 1057, delta: 14 }, lose: { name: 'Rival', col: 'black', ex: 0, sp: 0, now: 1050, delta: -11 } }); });
     row('Checkmate · The Gallows', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startGallows(other(testSide)); });
     row('Checkmate · The Guillotine', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startGallows(other(testSide), true); });
     row('Mercy · Stay of Execution (Gallows)', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startGallows(other(testSide), false, true); });
@@ -18862,9 +18924,16 @@
   }
   function netPlayFate(f) {
     if (!NET || NET.fateShown) return;
+    if (mateOn) return mateAfter(function () { netPlayFate(f); });
+    if (moving || cine || netQueue.length) {           // (the last move is still playing here: the verdict waits for it, and for the word after it)
+      if (!NET.fateWait) { NET.fateWait = true; (function (id) { setTimeout(function () { if (NET && NET.id === id) { NET.fateWait = false; netPlayFate(f); } }, 300); })(NET.id); }
+      return;
+    }
     NET.fateShown = true; clearTimeout(fateTimer); fateEl.className = '';
-    if (f === 'execute') { if (!cine && !moving) startGallows(other(NET.result), NET.code.charCodeAt(0) % 2 === 0); }
-    else { if (!cine && !moving) startGallows(other(NET.result), NET.code.charCodeAt(0) % 2 === 0, true); sqLabel.textContent = NET.result === NET.me ? 'You spared the king' : 'Your king was spared'; }
+    var lose = other(NET.result), id = NET.id;
+    startGallows(lose, NET.code.charCodeAt(0) % 2 === 0, f !== 'execute');
+    if (f !== 'execute') sqLabel.textContent = NET.result === NET.me ? 'You spared the king' : 'Your king was spared';
+    afterScene = function () { if (NET && NET.id === id) fateWord(f, lose, function () { if (NET && NET.id === id) netResult(f); }); };      // (then the word, then the result)
     setTimeout(netRefresh, 1500);
   }
   function netAskFate() {
@@ -18884,6 +18953,7 @@
     fateTimer = setTimeout(function () { choose('execute'); }, 20000);
   }
   function netFateTurn(id) {                           // once the result is in: the winner is asked, the loser waits to hear
+    if (mateOn) return mateAfter(function () { netFateTurn(id); });      // (the choice waits for the word to clear)
     if (!NET || NET.id !== id || NET.fateShown || !NET.result || NET.result === 'draw') return;
     if (NET.result === NET.me) netAskFate(); else sqLabel.textContent = 'Your king awaits the verdict\u2026';
   }
@@ -18925,6 +18995,7 @@
   }
   function netNames() {
     var opp = NET.me === 'white' ? NET.black : NET.white, id = NET.id;
+    netBefore();
     if (!opp || NET.oppName) return;
     sb.from('profiles').select('username,rating').eq('id', opp).maybeSingle().then(function (res) { if (NET && NET.id === id && res.data) { NET.oppName = res.data.username + ' (' + res.data.rating + ')'; netPanel(); } });
   }
@@ -19346,6 +19417,121 @@
   document.getElementById('hTheme').addEventListener('click', function () { setTheme(THEMES[(THEMES.indexOf(THEME) + 1) % THEMES.length]); });
   (function () { var t = 'classic'; try { t = localStorage.getItem('fc_theme') || 'classic'; } catch (e) {} if (t !== 'classic') setTheme(t); })();
 
+  // ---------- The checkmate banner ----------
+  // The word lands across the screen the moment a king is mated, while the camera leans in on him. Whatever follows (the choice, the scaffold) waits its turn.
+  // It runs on the game's own clock, so it keeps step with everything else.
+  var mateEl = document.getElementById('mate'), mateOn = false, mateT = 0, mateQ = [], mateSq = null, mateZ = 0;
+  function wordShow(word, sub, tone, sq) {
+    mateSq = sq || null;
+    mateEl.innerHTML = '<div class="mt-dim"></div><div class="mt-band"></div><div class="mt-flash"></div><div class="mt-box"><div class="mt-king">\u265A\uFE0E</div><div class="mt-word">' + word + '</div><div class="mt-sub">' + sub + '</div></div>';
+    mateEl.className = 'on' + (tone ? ' mt-' + tone : ''); mateOn = true; mateT = 0;
+  }
+  function mateShow(loser) {
+    var i, k = null;
+    for (i = 0; i < fighters.length; i++) if (fighters[i].userData.type === 'k' && fighters[i].userData.team === loser) k = fighters[i];
+    wordShow('Checkmate', NET ? (loser === NET.me ? 'Your king has fallen' : 'The king is yours') : (loser === 'white' ? 'Black wins' : 'White wins'), '', k ? { x: k.position.x, z: k.position.z } : null);
+  }
+  function mateAfter(fn) { if (mateOn) mateQ.push(fn); else fn(); }
+  function mateCancel() { if (!mateEl) return; mateOn = false; mateQ = []; mateEl.className = ''; mateEl.innerHTML = ''; }
+  function mateEnd() { var q = mateQ, i; mateCancel(); for (i = 0; i < q.length; i++) q[i](); }
+  function mateTick(dt) {
+    var want = mateOn && mateT < 2.3 ? 1 : 0;
+    mateZ += (want - mateZ) * (1 - Math.pow(want ? 0.3 : 0.004, dt));          // (leans in slowly, lets go quickly)
+    if (!mateOn) return;
+    mateT += dt;
+    if (mateT > 2.3 && mateEl.className.indexOf('leaving') < 0) mateEl.className += ' leaving';
+    if (mateT > 2.6) mateEnd();
+  }
+  function mateCam() {                                 // the ordinary camera, drawn a fifth closer and most of the way over to the mated king
+    if (mateZ < 0.002 || !mateSq) return;
+    var tx = orbit.tx + (mateSq.x - orbit.tx) * 0.6 * mateZ, tz = orbit.tz + (mateSq.z - orbit.tz) * 0.6 * mateZ, r = orbit.radius * (1 - 0.2 * mateZ), s = Math.sin(orbit.phi);
+    camera.position.set(tx + r * s * Math.sin(orbit.theta), r * Math.cos(orbit.phi), tz + r * s * Math.cos(orbit.theta));
+    camera.lookAt(tx, 0, tz);
+  }
+  mateEl.addEventListener('click', function () { if (mateOn && mateT > 0.8 && mateT < 2.3) mateT = 2.3; });      // (a tap moves it along)
+  // ---------- end of the checkmate banner ----------
+
+  // ---------- After the verdict: the word, then the result ----------
+  // Once the scaffold scene has played, the verdict lands the way "Checkmate" did, and a screen follows with the winner crowned and what each rating gained or lost.
+  var afterScene = null, resEl = document.getElementById('res'), resOn = false, resT = 0, resNums = [];
+  var CROWN = '<svg viewBox="0 0 64 46" width="100%" height="100%"><path d="M5 40 L8 13 L22 27 L32 5 L42 27 L56 13 L59 40 Z" fill="#e9c46a" stroke="#8a6a1f" stroke-width="2" stroke-linejoin="round"/><rect x="4" y="36" width="56" height="7" rx="2" fill="#c9a04a" stroke="#8a6a1f" stroke-width="1.5"/><circle cx="8" cy="11" r="3.4" fill="#f4dc9a"/><circle cx="32" cy="4.6" r="3.8" fill="#f4dc9a"/><circle cx="56" cy="11" r="3.4" fill="#f4dc9a"/><circle cx="32" cy="30" r="3" fill="#e0342f"/></svg>';
+  function sceneTick() { var f; if (afterScene && !cine && !moving && !mateOn) { f = afterScene; afterScene = null; f(); } }
+  function fateWord(f, loser, then) {
+    var mine = !!NET && loser === NET.me, spare = f === 'spare';
+    wordShow(spare ? 'Spared' : 'Executed', NET ? (spare ? (mine ? 'Your king lives' : 'Mercy is granted') : (mine ? 'Your king is dead' : 'No mercy')) : (loser === 'white' ? 'Black wins' : 'White wins'), spare ? 's' : 'x', null);
+    mateAfter(then);
+  }
+  function resCancel() { if (!resEl) return; resOn = false; resNums = []; resEl.className = ''; resEl.innerHTML = ''; }
+  function resSide(par, d, won, fate) {
+    var col = aEl(par, 'div', 'rs-side ' + (won ? 'rs-win' : 'rs-lose')), wrap = aEl(col, 'div', 'rs-pic'), n, has = typeof d.now === 'number', dl = has && typeof d.delta === 'number' ? d.delta : null;
+    aPic(wrap, 'rs-disc ' + (d.col === 'white' ? 'rs-w' : 'rs-b'), d.avatar);
+    if (won) aEl(wrap, 'div', 'rs-crown').innerHTML = CROWN;
+    aEl(col, 'div', 'rs-tag ' + (won ? 'rs-t-w' : fate === 'spare' ? 'rs-t-s' : 'rs-t-x'), won ? 'Winner' : fate === 'spare' ? 'Spared' : 'Executed');
+    n = aEl(col, 'div', 'rs-name', d.name); if (d.ex !== undefined) netPaint(n, d.ex, d.sp);
+    if (!d.local) aEl(col, 'div', 'rs-col', (d.col === 'white' ? 'White' : 'Black') + (d.me ? ' · you' : ''));
+    if (!has) return;
+    aEl(col, 'div', 'rs-lab', 'ELO');
+    n = aEl(col, 'div', 'rs-elo', String(dl === null ? d.now : d.now - dl));
+    aEl(col, 'div', 'rs-delta' + (dl > 0 ? ' ac-up' : dl < 0 ? ' ac-down' : ''), dl === null ? '' : dl > 0 ? '+' + dl : dl < 0 ? '−' + (-dl) : '±0');
+    if (dl) resNums.push({ el: n, a: d.now - dl, b: d.now });
+  }
+  function resShow(d) {
+    var box, row, btns;
+    resCancel(); resOn = true; resT = 0;
+    box = aEl(resEl, 'div', 'rs-box');
+    aEl(box, 'div', 'rs-head' + (d.head === 'Defeat' ? ' rs-def' : ''), d.head);
+    row = aEl(box, 'div', 'rs-row'); resSide(row, d.win, true, d.fate); resSide(row, d.lose, false, d.fate);
+    if (d.note) aEl(box, 'div', 'rs-note', d.note);
+    btns = aEl(box, 'div', 'rs-btns');
+    aBtn(btns, 'Play again', 'rs-go', function () { resCancel(); d.again(); });
+    aBtn(btns, 'View board', '', resCancel);
+    resEl.className = 'on';
+  }
+  function resTick(dt) {                               // the ratings roll from what they were to what they are
+    var i, k;
+    if (!resOn) return;
+    resT += dt; k = Math.min(1, Math.max(0, (resT - 1.0) / 1.1)); k = 1 - Math.pow(1 - k, 3);
+    for (i = 0; i < resNums.length; i++) resNums[i].el.textContent = String(Math.round(resNums[i].a + (resNums[i].b - resNums[i].a) * k));
+  }
+  function resLocal(loser, fate) {
+    var w = other(loser);
+    return { head: (w === 'white' ? 'White' : 'Black') + ' wins', fate: fate || 'execute', win: { name: w === 'white' ? 'White' : 'Black', col: w, local: true }, lose: { name: loser === 'white' ? 'White' : 'Black', col: loser, local: true }, again: function () { resetBoard(); status(); } };
+  }
+  // Online: each rating as it stood when the game began, set against what it is once the verdict is in.
+  function netBefore() {
+    if (!NET || NET.before || NET.status === 'done' || !NET.white || !NET.black) return;
+    var id = NET.id;
+    sb.from('profiles').select('id,rating').in('id', [NET.white, NET.black]).then(function (res) {
+      var b = {}, i, r = res.data || [];
+      if (!NET || NET.id !== id || NET.status === 'done' || r.length < 2) return;
+      for (i = 0; i < r.length; i++) b[r[i].id] = r[i].rating;
+      NET.before = b;
+    });
+  }
+  function netResult(f) {
+    if (!NET) return;
+    var id = NET.id, before = NET.before || {}, won = NET.result, m = NET.matched, W = NET.white, B = NET.black, iWon = NET.result === NET.me;
+    function again() { netLeave(); netView = 'main'; netMsg = ''; netPanel(); netEl.classList.add('open'); }
+    function show(by, myDelta) {
+      function side(c) {
+        var uid = c === 'white' ? W : B, p = by[uid] || {}, was = before[uid], me = uid === netUser.id;
+        return { name: p.username || (c === 'white' ? 'White' : 'Black'), col: c, avatar: p.avatar, ex: p.executions || 0, sp: p.spared || 0, me: me,
+          now: typeof p.rating === 'number' ? p.rating : undefined, delta: typeof was === 'number' && typeof p.rating === 'number' ? p.rating - was : me && typeof myDelta === 'number' ? myDelta : null };
+      }
+      if (!NET || NET.id !== id) return;
+      resShow({ head: iWon ? 'Victory' : 'Defeat', fate: f, win: side(won), lose: side(other(won)), again: again,
+        note: !m ? 'Invite game · no verdict bonus' : f === 'spare' ? 'Mercy · the spared king loses 2 fewer' : 'Execution · +1 ELO to the winner' });
+    }
+    sb.from('profiles').select('id,username,rating,avatar,executions,spared').in('id', [W, B]).then(function (res) {
+      var by = {}, i, r = res.data || [];
+      for (i = 0; i < r.length; i++) by[r[i].id] = r[i];
+      if (typeof before[netUser.id] === 'number') return show(by, null);
+      sb.rpc('my_history', { p_limit: 1 }).then(function (h) { var row = h.data && h.data[0]; show(by, row && !row.disputed && row.delta != null ? row.delta : null); });      // (rejoined after the result: only this side's change is known)
+    });
+    netRefresh();
+  }
+  // ---------- end of the result screen ----------
+
   // ---------- Home menu ----------
   // Four ways in: a local game on this device, an online game, the account screen, and a sandbox for trying finishers.
   var MODE = 'home', homeEl = document.getElementById('home'), homeTheta = null;
@@ -19359,6 +19545,7 @@
     document.getElementById('homeNote').textContent = on ? '' : 'Online play is on the web version of the game.';
   }
   function setMode(m) {
+    mateCancel(); resCancel();
     if (MODE === 'home' && m !== 'home') { if (!camFree()) applyView(); else if (homeTheta !== null) goal.theta = homeTheta + Math.PI * 2 * Math.round((goal.theta - homeTheta) / (Math.PI * 2)); }
     MODE = m;
     if (m === 'home') document.body.classList.add('home'); else document.body.classList.remove('home');
@@ -19429,6 +19616,7 @@
     var s = Math.sin(orbit.phi), cph = Math.cos(orbit.phi);
     camera.position.set(orbit.tx + orbit.radius * s * Math.sin(orbit.theta), orbit.radius * cph, orbit.tz + orbit.radius * s * Math.cos(orbit.theta));
     camera.lookAt(orbit.tx, 0, orbit.tz);
+    mateCam();
     applyCineCamera();
 
     // Idle: breathing, a slight sword sway, heads scanning the field
@@ -19459,7 +19647,7 @@
     }
 
     if (MODE === 'home' && !moving && !cine) { if (homeTheta === null) homeTheta = goal.theta; goal.theta += dt * 0.1; }      // (the board turns slowly behind the menu)
-    updateMoves(dt); matRefresh(); badgeTick(); decorTick(dt);
+    updateMoves(dt); matRefresh(); badgeTick(); decorTick(dt); mateTick(dt); sceneTick(); resTick(dt);
 
     glow.material.opacity = 0.4 + 0.2 * Math.sin(clock.elapsedTime * 4);
     renderer.render(scene, camera);
