@@ -18586,7 +18586,7 @@
     if (!isNew) return sb.auth.signInWithPassword({ email: email, password: pw }).then(done);
     sb.rpc('username_free', { p_name: name }).then(function (res) {
       if (res.data === false) return netNote('That username is taken.');
-      sb.auth.signUp({ email: email, password: pw, options: { data: { username: name } } }).then(done);
+      sb.auth.signUp({ email: email, password: pw, options: { data: { username: name }, emailRedirectTo: location.origin + location.pathname + location.search } }).then(done);      // (the confirmation email's link comes back to the game)
     });
   }
   function netMe(then) {
