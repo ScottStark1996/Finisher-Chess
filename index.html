@@ -44,6 +44,22 @@
     padding: 10px 12px; min-height: 44px; box-sizing: border-box; width: 100%; }
   .nethead { color: #d8b36a; font-weight: 600; padding: 2px 4px; }
   .netmsg { font-size: 13px; opacity: .85; padding: 0 4px; }
+  #mat { position: fixed; top: 44px; left: 16px; right: 16px; font-size: 13px; line-height: 1.55; pointer-events: none; transition: opacity .4s; text-shadow: 0 1px 2px #000; }
+  #mat .mn { opacity: .8; margin-right: 6px; }
+  #mat .mw { color: #f1ead9; font-size: 15px; letter-spacing: -1px; }
+  #mat .mb { color: #8d86a0; font-size: 15px; letter-spacing: -1px; }
+  #mat .ml { color: #d8b36a; margin-left: 6px; font-variant-numeric: tabular-nums; }
+  body.cine #mat, body.home #mat { opacity: 0; }
+  #home { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 7;
+    background: radial-gradient(#0b0a1059, #0b0a10eb); }
+  #homeBox { display: flex; flex-direction: column; gap: 12px; width: min(320px, 82vw); text-align: center; }
+  #homeTitle { font-size: 30px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #d8b36a; line-height: 1.15; }
+  #homeSub { font-size: 13px; opacity: .7; margin-bottom: 10px; }
+  .hbtn { font-size: 17px; padding: 14px 18px; border-radius: 14px; }
+  .hsmall { font-size: 13px; opacity: .75; align-self: center; min-height: 36px; padding: 6px 14px; margin-top: 6px; }
+  #homeNote { font-size: 12px; opacity: .6; min-height: 16px; }
+  body.home #bar, body.home #hint, body.home #top { opacity: 0; pointer-events: none; }
+  body.cine #home { display: none !important; }
   #err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
     padding: 24px; text-align: center; }
 </style>
@@ -51,15 +67,27 @@
 <body>
 <canvas id="c"></canvas>
 <div id="top"><div id="title">Finisher Chess</div><div id="sq">White to move</div></div>
-<div id="hint">Tap a piece, then a marked square · drag to spin · pinch to zoom</div>
+<div id="mat"></div>
+<div id="hint">Tap a piece, then a marked square · View changes the camera</div>
 <div id="bar">
   <button id="flip">Flip side</button>
-  <button id="topview">Top view</button>
-  <button id="finBtn">Finishers</button>
+  <button id="topview">View: Classic</button>
+  <button id="symBtn" style="display:none">Symbols: on</button>
+  <button id="finBtn" style="display:none">Finishers</button>
   <button id="netBtn" style="display:none">Online</button>
+  <button id="menuBtn">Menu</button>
 </div>
 <div id="fin"></div>
 <div id="net"></div>
+<div id="home"><div id="homeBox">
+  <div id="homeTitle">Finisher Chess</div>
+  <div id="homeSub">Every capture is an execution</div>
+  <button id="hLocal" class="hbtn">Play local</button>
+  <button id="hOnline" class="hbtn">Play online</button>
+  <button id="hLogin" class="hbtn">Log in</button>
+  <button id="hSand" class="hsmall">Sandbox · test finishers</button>
+  <div id="homeNote"></div>
+</div></div>
 <div id="lbTop" class="lb"></div><div id="lbBot" class="lb"></div>
 <div id="err">3D couldn't start on this device. Try opening the page in another browser.</div>
 
@@ -888,7 +916,7 @@
     if (!any) {
       gameOver = true;
       sqLabel.textContent = check ? 'Checkmate — ' + (turn === 'white' ? 'Black' : 'White') + ' wins' : 'Stalemate — draw';
-      if (check) startGallows(turn, netRand(1) < 0.5);
+      if (check) startGallows(turn, netRand(1) < 0.5); else startDraw();
     } else status(check ? ' — check!' : '');
     if (NET) netAfterTurn(check, any);
   }
@@ -5787,6 +5815,193 @@
   execPawnBishopInsideTheBow.gap = function (to, dir, dist, piece) { return (execPawnBishopInsideTheBow.picked = execPawnBishopInsideTheBow.plan(to, dir, piece)).gap; };
   execPawnBishopInsideTheBow.side = function () { return execPawnBishopInsideTheBow.picked.side; };
   execPawnBishopInsideTheBow.face = function () { return execPawnBishopInsideTheBow.picked.yaw; };
+  // QUEEN x PAWN #2 — "Cleaved": she comes on behind a wheeling, turning glaive, raises it in both hands, and brings it
+  // straight down through the crown of his helmet to the ground. He stands a moment, then falls open in two halves.
+  function execQueenPawnCleaved(att, vic, dir0, done) {
+    var A = att.userData, V = vic.userData, aBody = A.upper.parent, glaive = A.glaive, standA = att.children[0], standV = V.base;
+    var ox = att.position.x, oz = att.position.z, vx0 = vic.position.x, vz0 = vic.position.z, D = Math.sqrt((vx0 - ox) * (vx0 - ox) + (vz0 - oz) * (vz0 - oz)) || 1;
+    var dir = { x: (vx0 - ox) / D, z: (vz0 - oz) / D }, yaw = Math.atan2(dir.x, dir.z), yawV = Math.atan2(-dir.x, -dir.z), yawA0 = att.rotation.y, yawV0 = vic.rotation.y, SQ = att.scale.x, SV = vic.scale.x, PI = Math.PI;
+    var T_S0 = 0.3, T_W1 = 1.1, T_H0 = 1.3, T_H1 = 1.95, T_U = 2.25, T_C = 2.48, T_E = 2.53, T_UP = 3.7, DUR = 5.2, GY = 0.55, REACH = 0.38 * SQ, ZS = Math.max(-0.9, D - 1.06), sgn = 1;
+    var gRestP = glaive.position.clone(), gRestQ = glaive.quaternion.clone(), aRestR = A.armR.quaternion.clone(), aRestL = A.armL.quaternion.clone(), capeX = A.cape.rotation.x, hairX = A.hair.rotation.x, vRestR = V.armR.quaternion.clone();
+    var XAX = new THREE.Vector3(1, 0, 0), YAX = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1), DN = new THREE.Vector3(0, -1, 0);
+    var v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), g = new THREE.Vector3(0, 1, 0), g2 = new THREE.Vector3(), e = new THREE.Vector3(dir.x, 0, dir.z), hand = new THREE.Vector3();
+    var q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), qV = new THREE.Quaternion(), qGuard = new THREE.Quaternion().setFromUnitVectors(DN, new THREE.Vector3(-0.25, 0.85, 0.45).normalize());
+    var held = false, cutDone = false, twin = null, plA = null, plB = null, pool = new THREE.Mesh(new THREE.CircleGeometry(1, 18), POOL);
+    pool.rotation.x = -Math.PI / 2; pool.scale.setScalar(0.001); pool.visible = false; pool.position.set(vx0, BOARD_TOP + 0.004, vz0); board.add(pool);
+    var BRAIN = mat(0xd49a9a, 0, 0.6), LUNG = mat(0xa9505c, 0, 0.7), HEART = mat(0x6e0f14, 0, 0.5), LIVER = mat(0x4f1512, 0, 0.6), GUT = mat(0xc7707a, 0, 0.55);
+    var streak = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 1.5), POOL), spill = [], gore = part(box(0.02, 0.5, 0.11), BLOOD, 0, 1.24, 0.055, glaive);
+    streak.rotation.x = -Math.PI / 2; streak.rotation.z = -Math.atan2(dir.x, dir.z); streak.position.set(vx0 + dir.x * 0.1, BOARD_TOP + 0.005, vz0 + dir.z * 0.1); streak.visible = false; board.add(streak); gore.visible = false;
+    [[0.0, 0.05, 0.4], [0.07, -0.08, 2.0], [-0.08, 0.02, 1.1], [0.03, 0.14, 2.7], [-0.05, -0.13, 0.2], [0.11, 0.04, 1.6], [-0.1, 0.11, 0.9]].forEach(function (p, i) {      // what slides out of him onto the board
+      var o = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.16 + 0.03 * (i % 3), 6), i % 3 === 2 ? LIVER : GUT);
+      o.rotation.set(Math.PI / 2, 0, p[2]); o.position.set(vx0 + dir.z * p[0] + dir.x * p[1], BOARD_TOP + 0.03, vz0 - dir.x * p[0] + dir.z * p[1]); o.visible = false; board.add(o); spill.push(o);
+    });
+
+    var c = beginCine(att, vic, dir, DUR, function (s) {
+      var k = 1 + (s.ds - 1) * 0.6;
+      function P(side, y, z) { return { x: ox + dir.x * z + dir.z * side, y: y, z: oz + dir.z * z - dir.x * side }; }
+      sgn = s.sx * dir.z - s.sz * dir.x > 0 ? 1 : -1;
+      var a = P(sgn * 2.5 * k, 1.55, ZS * 0.5 + 1.5 * k), la = P(0, 1.2, ZS * 0.5 + 0.3), b = P(sgn * 0.95 * k, 1.3, D + 2.5 * k), lb = P(0, 1.0, D - 0.35), d = P(sgn * 1.1 * k, 2.1, D + 2.3 * k), ld = P(0, 0.3, D - 0.1);
+      return [{ px: a.x, py: a.y, pz: a.z, lx: la.x, ly: la.y, lz: la.z },       // from ahead and to one side: her coming on behind the turning glaive
+        { px: b.x, py: b.y, pz: b.z, lx: lb.x, ly: lb.y, lz: lb.z },             // from behind him, looking back at her: the blade coming down the middle
+        { px: d.x, py: d.y, pz: d.z, lx: ld.x, ly: ld.y, lz: ld.z }];            // the same, higher: the two halves lying open
+    });
+    c.vicFree = true; A.busy = true; V.busy = true;
+    function at(t, fn) { c.events.push({ t: t, fn: fn }); }
+    function ramp(t, a, b) { return smooth(Math.min(1, Math.max(0, (t - a) / (b - a)))); }
+    function Wq(side, y, z, zq, out) { return out.set(ox + dir.x * (zq + z) + dir.z * side, BOARD_TOP + y, oz + dir.z * (zq + z) - dir.x * side); }
+    function ghostNear(x, z, r) {
+      fighters.forEach(function (f) {
+        if (f === att || f === vic || c.ghosts.indexOf(f) >= 0) return;
+        if (Math.pow(f.position.x - x, 2) + Math.pow(f.position.z - z, 2) < r * r) { setGhost(f, true); c.ghosts.push(f); }
+      });
+    }
+    (function () {
+      var i, j, s;
+      for (i = 0; i <= 6; i++) ghostNear(ox + (vx0 - ox) * i / 6, oz + (vz0 - oz) * i / 6, 1.15);
+      for (j = 0; j < 3; j++) { s = c.shots[j]; for (i = 0; i <= 6; i++) ghostNear(s.px + (s.lx - s.px) * i / 6, s.pz + (s.lz - s.pz) * i / 6, i ? 0.75 : 1.3); }
+    })();
+    c.cutAB = [[T_H1 - 0.002, 0], [T_H1, 1]];
+    c.cutBC = [[T_C + 0.45, 0], [T_C + 1.5, 1]];
+    c.camW = [[0, 0], [0.25, 1], [DUR - 0.6, 1], [DUR, 0]];
+    c.speed = [[0, 1], [T_E, 1], [T_E + 0.06, 0.3], [T_E + 0.5, 0.3], [T_E + 0.9, 1]];      // (the stroke at full speed, start to finish; time slows only for him falling open)
+
+    // ---------------- The glaive ----------------
+    function along(a, out) { return out.set(dir.x * Math.cos(a), Math.sin(a), dir.z * Math.cos(a)); }       // in the upright plane that runs through the two of them
+    function level(f, out) { return out.set((dir.x * Math.cos(f) + dir.z * Math.sin(f)) * 0.99, 0.14, (dir.z * Math.cos(f) - dir.x * Math.sin(f)) * 0.99); }
+    function chop(t) { var u = Math.min(1, Math.max(0, (t - T_U) / (T_E - T_U))); return u * u; }
+    function shaft(t, out) {                           // where the shaft points: a wheel at her side, a turn overhead, the raise, the stroke, and home
+      var k;
+      if (t <= T_S0) return out.set(0, 1, 0);
+      if (t < T_W1) return along(PI / 2 - 2 * PI * ramp(t, T_S0, T_W1), out);
+      level(-PI / 2 * 1 + 3 * PI * ramp(t, T_W1, T_H1), out);
+      if (t < T_H0) { k = ramp(t, T_W1, T_H0); out.multiplyScalar(k); out.y += 1 - k; return out.normalize(); }
+      if (t < T_H1) return out;
+      if (t < T_U) { k = ramp(t, T_H1, T_U); along(2.0, v5); out.multiplyScalar(1 - k); out.x += v5.x * k; out.y += v5.y * k; out.z += v5.z * k; return out.normalize(); }
+      along(2.0 - 2.62 * chop(t), out);
+      if (t > T_UP) { k = ramp(t, T_UP, T_UP + 0.8); out.multiplyScalar(1 - k); out.y += k; out.normalize(); }
+      return out;
+    }
+    function localDir(obj, from, d, out) { v5.copy(from); obj.worldToLocal(v5); out.copy(from).add(d); obj.worldToLocal(out); return out.sub(v5).normalize(); }
+    function glaiveAt(t, zq, sh) {
+      var two = ramp(t, T_H1 - 0.05, T_U - 0.05) * (1 - ramp(t, T_UP + 0.1, T_UP + 0.5)), back = ramp(t, T_UP + 0.3, DUR - 0.45), k1 = ramp(t, T_W1, T_H0), k2 = ramp(t, T_H1, T_U), k3 = chop(t), hs, hy, hz, L, ang, ds, m, psi;
+      if (!held) return;
+      // where her right hand wants to be: low at her side, then over her head, then down in front of her knees
+      hs = -0.45 + 0.4 * k1 + 0.05 * k2; hy = 1.05 + 0.85 * k1 - 1.33 * k3; hz = 0.3 - 0.25 * k1 - 0.1 * k2 + 0.6 * k3;
+      Wq(hs + sh, hy * SQ, hz, zq, v1);
+      v0.copy(A.armR.position); A.upper.localToWorld(v0);                    // her shoulder
+      v2.copy(v1).sub(v0).normalize();
+      A.armR.quaternion.setFromUnitVectors(DN, localDir(A.upper, v0, v2, v3)); if (back > 0) A.armR.quaternion.slerp(aRestR, back);
+      if (k2 > 0) {                                    // both hands on it: from the raise on, her hands ride one arc in the upright plane through the middle of him
+        ds = Math.max(-0.8, Math.min(0.8, -((v0.x - ox) * dir.z - (v0.z - oz) * dir.x) / REACH)); m = Math.sqrt(1 - ds * ds); psi = 1.35 - 2.25 * k3;
+        v4.set(dir.x * m * Math.cos(psi) + dir.z * ds, m * Math.sin(psi), dir.z * m * Math.cos(psi) - dir.x * ds);
+        v2.multiplyScalar(1 - k2); v2.x += v4.x * k2; v2.y += v4.y * k2; v2.z += v4.z * k2; v2.normalize();
+        A.armR.quaternion.setFromUnitVectors(DN, localDir(A.upper, v0, v2, v3)); if (back > 0) A.armR.quaternion.slerp(aRestR, back);
+      }
+      hand.copy(v0).add(v2.multiplyScalar(REACH));
+      shaft(t, g); shaft(t + 0.012, g2); g2.sub(g);
+      if (g2.dot(g2) > 1e-7) { e.copy(g2); }
+      L = e.dot(g); e.x -= g.x * L; e.y -= g.y * L; e.z -= g.z * L; if (e.dot(e) < 1e-8) e.set(dir.x, 0, dir.z); e.normalize();
+      q1.setFromUnitVectors(YAX, g); v3.set(0, 0, 1).applyQuaternion(q1); v4.crossVectors(v3, e); ang = Math.atan2(v4.dot(g), v3.dot(e));
+      glaive.quaternion.copy(q2.setFromAxisAngle(g, ang).multiply(q1));
+      glaive.position.set(hand.x - g.x * GY * SQ, hand.y - g.y * GY * SQ, hand.z - g.z * GY * SQ);
+      if (back > 0) {                                  // home: upright at her side, butt on the ground
+        v1.copy(gRestP); A.upper.localToWorld(v1); glaive.position.lerp(v1, back);
+        glaive.quaternion.slerp(q3.setFromAxisAngle(YAX, yaw).multiply(gRestQ), back);
+      }
+      // her left hand takes the shaft below the right for the raise and the stroke
+      v0.copy(A.armL.position); A.upper.localToWorld(v0); v1.set(hand.x - g.x * 0.3 * SQ, hand.y - g.y * 0.3 * SQ, hand.z - g.z * 0.3 * SQ).sub(v0).normalize();
+      A.armL.quaternion.copy(aRestL).slerp(q1.setFromUnitVectors(DN, localDir(A.upper, v0, v1, v3)), two);
+    }
+
+    // ---------------- The pawn ----------------
+    function cloneOf(o) {                              // (a copy of him as he stands, for the other half)
+      var st = [], cl;
+      o.traverse(function (n) { st.push([n, n.userData]); n.userData = {}; });
+      try { cl = o.clone(true); } finally { st.forEach(function (p) { p[0].userData = p[1]; }); }
+      return cl;
+    }
+    function clip(o, pl) { o.traverse(function (n) { if (n.material) { n.material = n.material.clone(); n.material.clippingPlanes = [pl]; n.material.side = THREE.DoubleSide; } }); }
+    function innards(o, s) {                           // the cut face, laid open: skull and brain, spine and ribs, lung, heart, liver, gut, hip and thigh bone
+      var i, x = s * 0.006;
+      part(box(0.012, 1.0, 0.3), GASH_FLESH, x, 0.6, 0, o); part(box(0.014, 0.9, 0.24), GASH_DEEP, x * 1.3, 0.62, 0, o);
+      part(box(0.03, 0.2, 0.2), IVORYISH, x, 1.03, 0, o); part(box(0.045, 0.13, 0.14), BRAIN, x, 1.045, 0.005, o); part(box(0.05, 0.03, 0.12), GASH_DEEP, x, 0.975, 0.01, o);
+      for (i = 0; i < 6; i++) part(box(0.04, 0.05, 0.055), IVORYISH, x, 0.5 + 0.075 * i, -0.095, o);
+      for (i = 0; i < 4; i++) part(box(0.035, 0.02, 0.19), IVORYISH, x, 0.72 + 0.062 * i, 0.01, o);
+      part(box(0.05, 0.15, 0.1), LUNG, x, 0.83, 0.0, o); if (s > 0) part(box(0.06, 0.075, 0.075), HEART, x, 0.79, 0.07, o);
+      part(box(0.055, 0.085, 0.14), LIVER, x, 0.665, 0.025, o);
+      for (i = 0; i < 5; i++) part(cyl(0.03, 0.03, 0.13, 6), GUT, x + s * 0.01 * (i % 2), 0.6 - 0.035 * i, 0.03 - 0.03 * (i % 2), o).rotation.x = i % 2 ? 1.2 : 1.9;
+      part(box(0.04, 0.05, 0.17), IVORYISH, x, 0.46, 0, o); part(box(0.03, 0.3, 0.04), IVORYISH, x, 0.27, 0, o);
+    }
+    function half(o, s, th, u) {                       // one half going over on its outer foot, to lie cut side up
+      var w = 0.2 * SV, cs = Math.cos(th), sn = Math.sin(th), off = s * (w * (1 - cs) + 0.05 * u), cx = Math.cos(yawV), sx = -Math.sin(yawV);
+      o.quaternion.copy(qV).multiply(q1.setFromAxisAngle(ZAX, -s * th));
+      o.position.set(vx0 + cx * off, BOARD_TOP - 0.07 * SV + w * sn, vz0 + sx * off);
+      if (s > 0 ? plA : plB) { v0.set(s, 0, 0).applyQuaternion(o.quaternion); (s > 0 ? plA : plB).setFromNormalAndCoplanarPoint(v0, o.position); }
+    }
+    function pawn(t) {
+      var guard = ramp(t, T_H0 + 0.05, T_H1 + 0.1), sinkV = ramp(t, T_H0, T_H1), u, th;
+      qV.setFromAxisAngle(YAX, cutDone ? yawV : lerpAngle(yawV0, yawV, ramp(t, 0.3, 0.9)));
+      if (!cutDone) {
+        vic.quaternion.copy(qV); vic.position.y = BOARD_TOP - 0.07 * SV * sinkV;
+        standV.scale.y = Math.max(0.01, 1 - sinkV); standV.position.y = 0.035 * standV.scale.y; standV.visible = sinkV < 0.98;
+        V.armR.quaternion.copy(vRestR).slerp(qGuard, guard); V.upper.rotation.x = -0.14 * guard; V.head.rotation.x = -0.3 * guard;
+        return;
+      }
+      u = Math.min(1, Math.max(0, (t - T_E - 0.02) / 0.62)); th = PI / 2 * u * u;
+      half(vic, 1, th, u); if (twin) half(twin, -1, th, u);
+      pool.visible = true; pool.scale.setScalar(0.05 + 0.78 * ramp(t, T_E, T_E + 2.4));
+      streak.visible = true; streak.scale.set(1, 1, 0.1 + 0.9 * ramp(t, T_C, T_E + 0.25));
+      spill.forEach(function (o, i) { var k = ramp(t, T_E + 0.1 + 0.05 * i, T_E + 0.7 + 0.05 * i); o.visible = k > 0; o.scale.setScalar(Math.max(0.01, k)); o.position.y = BOARD_TOP + 0.03 + 0.25 * (1 - k); });
+    }
+    at(T_S0, function () { board.attach(glaive); held = true; });
+    at(T_C, function () {
+      cutDone = true; c.shake = 0.55; standV.visible = false;
+      V.armR.quaternion.copy(vRestR); V.upper.rotation.x = 0; V.head.rotation.x = 0;
+      qV.setFromAxisAngle(YAX, yawV); vic.quaternion.copy(qV);
+      try {
+        twin = cloneOf(vic); board.add(twin);
+        if (THREE.Plane) { renderer.localClippingEnabled = true; plA = new THREE.Plane(); plB = new THREE.Plane(); clip(vic, plA); clip(twin, plB); }
+      } catch (err) { twin = null; }
+      innards(vic, 1); if (twin) innards(twin, -1);
+      gore.visible = true;
+      burst(vx0, BOARD_TOP + 1.1, vz0, 0x7a0c0c, 26, 3.0, 0); burst(vx0, BOARD_TOP + 0.75, vz0, 0x7a0c0c, 22, 2.4, 0);
+    });
+    [[T_E, 0.5, 26, 2.2], [T_E + 0.08, 0.9, 16, 2.6], [T_E + 0.18, 0.35, 20, 1.8], [T_E + 0.3, 0.6, 16, 1.6], [T_E + 0.45, 0.25, 16, 1.3], [T_E + 0.65, 0.15, 14, 1.0]].forEach(function (b) {
+      at(b[0], function () { burst(vx0, BOARD_TOP + b[1], vz0, 0x7a0c0c, b[2], b[3], 0); });
+    });
+
+    c.spans.push({ t0: 0, t1: DUR, fn: function () {
+      var t = c.t, zq = ZS * ramp(t, T_S0, T_H1), sink = ramp(t, 0.05, 0.3) * (1 - ramp(t, DUR - 0.5, DUR - 0.1)), spin = 2 * PI * ramp(t, T_H0 - 0.05, T_H1), lunge = ramp(t, T_U + 0.05, T_E) * (1 - ramp(t, T_UP - 0.3, T_UP + 0.4));
+      var walk = ramp(t, T_S0, T_S0 + 0.2) * (1 - ramp(t, T_H1 - 0.2, T_H1)), rise = ramp(t, T_H1, T_U) * (1 - ramp(t, T_U, T_C)), sh = 0, fly = Math.sin(PI * ramp(t, T_H0, T_H1 + 0.25));
+      standA.scale.y = Math.max(0.01, 1 - sink); standA.position.y = 0.035 * standA.scale.y; standA.visible = sink < 0.98;
+      att.position.set(ox + dir.x * zq + dir.z * sh, BOARD_TOP - 0.07 * SQ * sink - 0.07 * SQ * lunge, oz + dir.z * zq - dir.x * sh);
+      att.rotation.set(0, lerpAngle(yawA0, yaw, ramp(t, 0, 0.3)) + spin, 0);
+      A.upper.rotation.set(0.8 * lunge - 0.14 * rise, 0, 0); A.head.rotation.set(-0.5 * lunge, 0, 0);
+      A.legs[0].rotation.x = 0.28 * Math.sin(zq * 6.5) * walk + 0.55 * lunge; A.legs[1].rotation.x = -0.28 * Math.sin(zq * 6.5) * walk - 0.45 * lunge;
+      A.cape.rotation.x = capeX + 0.5 * fly; A.hair.rotation.x = hairX + 0.6 * fly;
+      att.updateWorldMatrix(true, true);
+      glaiveAt(t, zq, sh); pawn(t);
+    } });
+
+    c.end = function () {
+      removePiece(vic); if (twin) board.remove(twin); board.remove(pool); board.remove(streak); spill.forEach(function (o) { board.remove(o); }); if (gore.parent) gore.parent.remove(gore);
+      if (glaive.parent !== A.upper) A.upper.add(glaive);
+      glaive.position.copy(gRestP); glaive.quaternion.copy(gRestQ); glaive.scale.set(1, 1, 1);
+      A.armR.quaternion.copy(aRestR); A.armL.quaternion.copy(aRestL); A.upper.rotation.set(0, 0, 0); A.head.rotation.set(0, 0, 0);
+      A.legs[0].rotation.set(0, 0, 0); A.legs[1].rotation.set(0, 0, 0); A.cape.rotation.x = capeX; A.hair.rotation.x = hairX;
+      att.rotation.set(0, Math.atan2(vx0 - att.position.x, vz0 - att.position.z), 0); att.position.y = BOARD_TOP; standA.scale.y = 1; standA.position.y = 0.035; standA.visible = true; aBody.position.y = 0.07;
+      A.busy = false;
+      done();
+    };
+    c.dbg = { D: D, T: { s0: T_S0, h1: T_H1, u: T_U, c: T_C, e: T_E, up: T_UP, dur: DUR }, st: function () { return { twin: !!twin, planes: !!plA }; },
+      m: function () {                                 // the blade's tip, measured from the pawn: across, up, and along
+        var o = {}; v0.set(0, 1.5, 0); glaive.localToWorld(v0);
+        o.tip = [(v0.x - vx0) * dir.z - (v0.z - vz0) * dir.x, v0.y - BOARD_TOP, (v0.x - vx0) * dir.x + (v0.z - vz0) * dir.z]; o.q = [att.position.x, att.position.y, att.position.z]; o.v = [vic.position.x, vic.position.y, vic.position.z];
+        return o; } };
+    cine = c;
+  }
+  execQueenPawnCleaved.gap = 2.2;                      // (she starts well back, and closes the distance behind the turning glaive)
+
   // QUEEN x PAWN #1 — "Three Cuts": the queen glides in on the pawn's sword side as he raises his blade, and never
   // stops moving. One cut down through his sword arm; the glaive carries on round her in a full turn and comes back
   // low, through his leg; round again, rising, and takes his head as he drops. She finishes the turn and plants it.
@@ -17641,6 +17856,82 @@
   // the lever is pulled. What is left standing afterwards stays there until the board is set up again.
   var gallows = null;
   function clearGallows() { if (!gallows) return; gallows.forEach(function (o) { if (o.parent) o.parent.remove(o); }); gallows = null; }
+  // ---------- A draw: the two kings part with a nod ----------
+  // They turn to face each other; a close look at one as he nods, then at the other; then each turns and walks his own way.
+  function startDraw() {
+    var A = firstOf('k', 'white'), B = firstOf('k', 'black');
+    if (!A || !B || cine || moving) return;
+    var a0 = { x: A.position.x, z: A.position.z, yw: A.rotation.y }, b0 = { x: B.position.x, z: B.position.z, yw: B.rotation.y };
+    var dx = b0.x - a0.x, dz = b0.z - a0.z, D = Math.sqrt(dx * dx + dz * dz) || 1, dir = { x: dx / D, z: dz / D }, mx = (a0.x + b0.x) / 2, mz = (a0.z + b0.z) / 2;
+    var T1 = 1.7, T2 = 3.9, T3 = 6.1, T4 = 6.9, DUR = 9.8, hid = [], KS = 1, c, i;
+    var hA = A.userData.head.rotation.x, hB = B.userData.head.rotation.x, uA = A.userData.upper.rotation.x, uB = B.userData.upper.rotation.x;
+    function ramp(t, a, b) { return smooth(Math.min(1, Math.max(0, (t - a) / (b - a)))); }
+    function pulse(t, t0, up, dn) { return t < t0 ? 0 : ramp(t, t0, t0 + up) * (1 - ramp(t, t0 + up, t0 + up + dn)); }
+    function inBox(v) { return Math.min(4.15, Math.max(-4.15, v)); }
+    function leg(p, x, z) { var ex = x - p.x, ez = z - p.z; return { x: x, z: z, d: Math.sqrt(ex * ex + ez * ez), yw: Math.atan2(ex, ez) }; }
+    function away(p, sgn) {                           // straight away from the other; along the edge if his back is already to it
+      var t = leg(p, inBox(p.x + sgn * dir.x * 2.4), inBox(p.z + sgn * dir.z * 2.4)), l, r;
+      if (t.d >= 1.0) return t;
+      l = leg(p, inBox(p.x + dir.z * 2.2), inBox(p.z - dir.x * 2.2)); r = leg(p, inBox(p.x - dir.z * 2.2), inBox(p.z + dir.x * 2.2));
+      return l.d > r.d ? l : r;
+    }
+    var aT = away(a0, -1), bT = away(b0, 1), yA = Math.atan2(dir.x, dir.z), yB = Math.atan2(-dir.x, -dir.z);
+    c = beginCine(A, B, dir, DUR, function (s) {
+      var k = 1 + (s.ds - 1) * 0.6, w = Math.max(3.6, D * 0.62 + 2.2) * k, f = Math.min(1.75 * k, Math.max(0.6, D - 1.0)), sd = f < 1.5 * k ? 1.25 : 0.55;
+      KS = k;
+      // On an upright phone a side-on view cannot hold them both, so the opening looks past the white king's crown at the black king.
+      return [camera.aspect < 1 ? { px: a0.x - dir.x * 3.0 * k + s.sx * 0.5, py: 2.7, pz: a0.z - dir.z * 3.0 * k + s.sz * 0.5, lx: a0.x + dir.x * D * 0.6, ly: 1.0, lz: a0.z + dir.z * D * 0.6 }
+        : { px: mx + s.sx * w, py: 1.7, pz: mz + s.sz * w, lx: mx, ly: 1.05, lz: mz },
+        { px: a0.x + dir.x * f + s.sx * sd, py: 1.62, pz: a0.z + dir.z * f + s.sz * sd, lx: a0.x, ly: 1.5, lz: a0.z },
+        { px: b0.x - dir.x * f + s.sx * sd, py: 1.62, pz: b0.z - dir.z * f + s.sz * sd, lx: b0.x, ly: 1.5, lz: b0.z }];
+    });
+    c.vicFree = true; A.rotation.y = a0.yw; B.rotation.y = b0.yw; A.userData.busy = B.userData.busy = true;
+    c.cutAB = [[T1 - 0.002, 0], [T1, 1]]; c.cutBC = [[T2 - 0.002, 0], [T2, 1]]; c.camW = [[0, 0], [0.5, 1], [DUR - 0.8, 1], [DUR, 0]];
+    var wx = c.shots[0].px - mx, wz = c.shots[0].pz - mz, wl = Math.sqrt(wx * wx + wz * wz) || 1, C2 = { px: c.shots[2].px, py: c.shots[2].py, pz: c.shots[2].pz, lx: c.shots[2].lx, ly: c.shots[2].ly, lz: c.shots[2].lz };
+    var fm = { x: (aT.x + bT.x) / 2, z: (aT.z + bT.z) / 2 }, fw = Math.max(4.2, Math.sqrt((aT.x - bT.x) * (aT.x - bT.x) + (aT.z - bT.z) * (aT.z - bT.z)) * 0.62 + 2.4) * KS;
+    wx /= wl; wz /= wl;
+    var ux = bT.x - aT.x, uz = bT.z - aT.z, ul = Math.sqrt(ux * ux + uz * uz) || 1, tall = camera.aspect < 1;
+    ux /= ul; uz /= ul;
+    // The parting: side-on on a wide screen; on a tall one, from behind and above the white king's road, the black king walking off into the distance.
+    var FC = tall ? { px: aT.x - ux * 4.2 * KS + wx * 0.6, pz: aT.z - uz * 4.2 * KS + wz * 0.6, y0: 3.0, y1: 4.5, ly: 0.7 } : { px: fm.x + wx * fw, pz: fm.z + wz * fw, y0: 2.0, y1: 3.3, ly: 0.9 };
+    function hideSeg(x0, z0, x1, z1, r) {             // anyone standing in the way of a camera or a king steps out of the scene
+      fighters.forEach(function (f) {
+        if (f === A || f === B || hid.indexOf(f) >= 0) return;
+        var vx = x1 - x0, vz = z1 - z0, u = Math.min(1, Math.max(0, ((f.position.x - x0) * vx + (f.position.z - z0) * vz) / (vx * vx + vz * vz || 1))), ex = f.position.x - x0 - vx * u, ez = f.position.z - z0 - vz * u;
+        if (ex * ex + ez * ez < r * r) hid.push(f);
+      });
+    }
+    for (i = 0; i < 3; i++) hideSeg(c.shots[i].px, c.shots[i].pz, c.shots[i].lx, c.shots[i].lz, i ? 0.85 : 0.5);
+    for (i = 1; i < 3; i++) hideSeg(c.shots[i].px, c.shots[i].pz, c.shots[i].px, c.shots[i].pz, 1.5);      // (and nobody right up against the lens in the close looks)
+    hideSeg(a0.x, a0.z, aT.x, aT.z, 0.85); hideSeg(b0.x, b0.z, bT.x, bT.z, 0.85); hideSeg(a0.x, a0.z, b0.x, b0.z, 0.6);
+    hideSeg(FC.px, FC.pz, fm.x, fm.z, 0.5);
+    function stand(p, x, z, yw, st, off) {
+      var U = p.userData, b = U.base || p.children[0];
+      b.scale.y = Math.max(0.01, 1 - off); b.position.y = 0.035 * b.scale.y; b.visible = off < 0.98;
+      p.position.set(x, BOARD_TOP - 0.07 * p.scale.x * off, z); p.rotation.set(0, yw, 0); U.legs[0].rotation.x = st; U.legs[1].rotation.x = -st;
+    }
+    function pose(t) {
+      var face = ramp(t, 0.15, 1.25), nodA = pulse(t, T1 + 0.5, 0.55, 0.8), nodB = pulse(t, T2 + 0.5, 0.55, 0.8), turn = ramp(t, T3 + 0.1, T4 + 0.1), go = ramp(t, T4 - 0.1, DUR - 0.4), off = ramp(t, T3, T3 + 0.5), on = go > 0 && go < 1 ? 1 : 0;
+      stand(A, a0.x + (aT.x - a0.x) * go, a0.z + (aT.z - a0.z) * go, lerpAngle(lerpAngle(a0.yw, yA, face), aT.yw, turn), 0.3 * Math.sin(aT.d * go * 7) * on, off);
+      stand(B, b0.x + (bT.x - b0.x) * go, b0.z + (bT.z - b0.z) * go, lerpAngle(lerpAngle(b0.yw, yB, face), bT.yw, turn), 0.3 * Math.sin(bT.d * go * 7 + 1.3) * on, off);
+      A.userData.head.rotation.x = hA + 0.42 * nodA; A.userData.upper.rotation.x = uA + 0.1 * nodA;
+      B.userData.head.rotation.x = hB + 0.42 * nodB; B.userData.upper.rotation.x = uB + 0.1 * nodB;
+    }
+    function cams(t) {
+      var s = c.shots[2], r = ramp(t, T3, DUR), k;
+      if (t < T3) { for (k in C2) s[k] = C2[k]; return; }
+      s.px = FC.px; s.py = FC.y0 + (FC.y1 - FC.y0) * r; s.pz = FC.pz; s.lx = fm.x; s.ly = FC.ly; s.lz = fm.z;
+    }
+    c.spans.push({ t0: 0, t1: DUR, fn: function () { var t = c.t, j; for (j = 0; j < hid.length; j++) hid[j].visible = t < 0.25; pose(t); cams(t); } });
+    c.end = function () {
+      pose(DUR);
+      hid.forEach(function (f) { var e1 = (f.position.x - aT.x) * (f.position.x - aT.x) + (f.position.z - aT.z) * (f.position.z - aT.z), e2 = (f.position.x - bT.x) * (f.position.x - bT.x) + (f.position.z - bT.z) * (f.position.z - bT.z); f.visible = e1 > 0.8 && e2 > 0.8; });
+    };
+    c.dbg = { D: 0, T: { dur: DUR }, st: function () { return {}; }, m: function () { return { a: [A.position.x, A.position.y, A.position.z], b: [B.position.x, B.position.y, B.position.z] }; } };
+    pose(0); cams(0);
+    cine = c;
+  }
+
   function startGallows(loser, gu) {
     var vic = firstOf('k', loser), win = other(loser);
     if (!vic || cine || moving) return;
@@ -17855,7 +18146,7 @@
     pr: [execPawnRookOverTheWall],
     bp: [execBishopPawnThreeArrows, execBishopPawnPartingShot],
     pb: [execPawnBishopInsideTheBow],
-    qp: [execQueenPawnThreeCuts],
+    qp: [execQueenPawnThreeCuts, execQueenPawnCleaved],
     bb: [execBishopBishopArrowForArrow, execBishopBishopWhatGoesUp],
     qb: [execQueenBishopPinned],
     rp: [execRookPawnMorningStar],
@@ -17995,15 +18286,57 @@
     });
     row('Checkmate · The Gallows', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startGallows(other(testSide)); });
     row('Checkmate · The Guillotine', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startGallows(other(testSide), true); });
+    row('Draw · Parting Ways', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Stalemate — draw'; startDraw(); });
     row('Reset board', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); }, 'finrow finreset');
     btn.addEventListener('click', function () { panel.classList.toggle('open'); });
   })();
 
   // ---------- Camera orbit ----------
-  var orbit = { theta: 0, phi: 0.95, radius: 14 };      // current
-  var goal  = { theta: 0, phi: 0.95, radius: 14 };      // target (eased toward)
+  var orbit = { theta: 0, phi: 0.95, radius: 14, tx: 0, tz: 0 };      // current
+  var goal  = { theta: 0, phi: 0.95, radius: 14, tx: 0, tz: 0 };      // target (eased toward)
   var MIN_PHI = 0.05, MAX_PHI = 1.45, MIN_R = 6, MAX_R = 48;
   var topView = false;
+
+  // Preset views. Each is an angle to look from; the distance and the point looked at are worked out for the
+  // screen in hand, so the board and the fighters fill it between the top line and the buttons. "Free" hands the camera back.
+  var badgeOn = true;                                   // (the overhead symbol badges; the choice is kept on this device)
+  try { badgeOn = localStorage.getItem('fc_symbols') !== '0'; } catch (e) {}
+  var VIEWS = [['Classic', 0, 0.8], ['Top-down', 0, 0.05], ['Corner', 0.62, 0.95], ['Low', 0, 1.18], ['Side', Math.PI / 2, 0.92], ['Free', 0, 0]], VIEW = 0, baseTheta = 0;
+  var CAMPTS = [[-4.25, 0, -4.25], [4.25, 0, -4.25], [-4.25, 0, 4.25], [4.25, 0, 4.25], [-3.6, 2.3, -3.6], [3.6, 2.3, -3.6], [-3.6, 2.3, 3.6], [3.6, 2.3, 3.6]];
+  function camFree() { return VIEWS[VIEW][0] === 'Free'; }
+  function camFits(th, ph, R, off) {
+    var H = Math.max(1, canvas.clientHeight), a = canvas.clientWidth / H, t = Math.tan(camera.fov * Math.PI / 360), sn = Math.sin(ph), cs = Math.cos(ph), st = Math.sin(th), ct = Math.cos(th);
+    var yHi = 1 - 2 * Math.min(0.2, 92 / H), yLo = -1 + 2 * Math.min(0.2, 104 / H), px = -st * off + R * sn * st, py = R * cs, pz = -ct * off + R * sn * ct, i, dx, dy, dz, z, x, y, y0 = 9, y1 = -9;
+    for (i = 0; i < CAMPTS.length; i++) {
+      dx = CAMPTS[i][0] - px; dy = CAMPTS[i][1] - py; dz = CAMPTS[i][2] - pz;
+      z = -(dx * sn * st + dy * cs + dz * sn * ct); if (z < 0.5) return false;
+      x = (dx * ct - dz * st) / (z * t * a); y = (-dx * cs * st + dy * sn - dz * cs * ct) / (z * t);
+      if (x < -0.96 || x > 0.96 || y < yLo || y > yHi) return false;
+      y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    camFits.miss = Math.abs((y0 + y1) / 2 - (yLo + yHi) / 2);      // (how far off-centre it sits between the top line and the buttons)
+    return true;
+  }
+  function camFit(th, ph) {
+    var best = { r: 60, off: 0, z: 1e9 }, sn = Math.sin(ph), off, lo, hi, mid, k;
+    for (off = -6; off <= 6.001; off += 0.25) {           // (how big the board looks goes by how far its middle is from the lens: r - off * sin(tilt))
+      if (!camFits(th, ph, 80, off)) continue;
+      lo = 3; hi = 80; for (k = 0; k < 20; k++) { mid = (lo + hi) / 2; if (camFits(th, ph, mid, off)) hi = mid; else lo = mid; }
+      camFits(th, ph, hi, off);
+      if (hi - off * sn + 5 * camFits.miss < best.z - 0.001) best = { r: hi, off: off, z: hi - off * sn + 5 * camFits.miss, d: hi - off * sn };
+    }
+    return best;
+  }
+  function applyView() {
+    var v = VIEWS[VIEW], want = baseTheta + v[1], fit;
+    document.getElementById('topview').textContent = 'View: ' + v[0];
+    document.getElementById('symBtn').style.display = v[0] === 'Top-down' ? '' : 'none';
+    document.getElementById('symBtn').textContent = 'Symbols: ' + (badgeOn ? 'on' : 'off');
+    if (camFree()) { goal.tx = 0; goal.tz = 0; return; }
+    goal.theta = want + Math.PI * 2 * Math.round((goal.theta - want) / (Math.PI * 2)); goal.phi = v[2];
+    fit = camFit(want, v[2]); goal.radius = fit.r; goal.tx = -Math.sin(want) * fit.off; goal.tz = -Math.cos(want) * fit.off;
+  }
+  function camFlip() { baseTheta += Math.PI; if (camFree()) goal.theta += Math.PI; else applyView(); }
 
   function fitRadius() {
     var aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
@@ -18016,6 +18349,7 @@
   function resize() {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     goal.radius = Math.min(MAX_R, fitRadius());
+    if (!camFree()) applyView();
   }
   window.addEventListener('resize', resize);
   resize();
@@ -18042,11 +18376,11 @@
     p.x = e.clientX; p.y = e.clientY;
     if (count === 1) {
       moved += Math.abs(dx) + Math.abs(dy);
-      goal.theta -= dx * 0.008;
-      goal.phi = Math.min(MAX_PHI, Math.max(MIN_PHI, goal.phi - dy * 0.006));
+      if (camFree()) goal.theta -= dx * 0.008;
+      if (camFree()) goal.phi = Math.min(MAX_PHI, Math.max(MIN_PHI, goal.phi - dy * 0.006));
       topView = false;
     } else if (count === 2 && pinchStart > 0) {
-      goal.radius = Math.min(MAX_R, Math.max(MIN_R, radiusStart * pinchStart / Math.max(1, pinchDist())));
+      if (camFree()) goal.radius = Math.min(MAX_R, Math.max(MIN_R, radiusStart * pinchStart / Math.max(1, pinchDist())));
     }
   });
   function up(e) {
@@ -18060,7 +18394,7 @@
   canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', function (e) {
     e.preventDefault();
-    goal.radius = Math.min(MAX_R, Math.max(MIN_R, goal.radius * (1 + e.deltaY * 0.001)));
+    if (camFree()) goal.radius = Math.min(MAX_R, Math.max(MIN_R, goal.radius * (1 + e.deltaY * 0.001)));
   }, { passive: false });
 
   // ---------- Online play (Supabase) ----------
@@ -18086,7 +18420,6 @@
   function netPanel() {
     if (!sb) return;
     var a, b, c;
-    document.getElementById('finBtn').style.display = NET ? 'none' : '';
     netBtn.textContent = NET ? 'Online · ' + NET.code : 'Online';
     netEl.innerHTML = '';
     if (netMsg) nEl('div', netMsg, 'netmsg');
@@ -18154,12 +18487,12 @@
   function netMe(then) {
     sb.from('profiles').select('username,rating').eq('id', netUser.id).maybeSingle().then(function (res) {
       if (res.data) { netName = res.data.username; netRating = res.data.rating; }
-      netPanel(); if (then) then();
+      netPanel(); homeRefresh(); if (then) then();
     });
   }
   function netSigned(user) { netUser = user; netMsg = ''; netName = netName || 'player'; netMe(netAuto); }
   function netAuto() { var m = /[?&]g=([A-Za-z0-9]+)/.exec(location.search); if (m && !NET && !netTried) { netTried = true; netJoin(m[1]); } }
-  function netOut() { if (netBusy()) return; netStopFind(); netLeave(); sb.auth.signOut().then(function () { netUser = null; netName = ''; netLast = ''; netView = 'main'; netPanel(); }); }
+  function netOut() { if (netBusy()) return; netStopFind(); netLeave(); sb.auth.signOut().then(function () { netUser = null; netName = ''; netLast = ''; netView = 'main'; netPanel(); homeRefresh(); }); }
   function netCreate() {
     var code = '', A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', i;
     if (netBusy()) return;
@@ -18216,14 +18549,14 @@
   function netOpen(row) {
     var ms = row.moves || [], i;
     if (NET && NET.chan) sb.removeChannel(NET.chan);
-    if (NET && NET.me === 'black') goal.theta += Math.PI;
-    resetBoard(); netQueue = []; netRnd = null; netMsg = ''; netLast = ''; netFinding = null; netView = 'main';
+    if (NET && NET.me === 'black') camFlip();
+    resetBoard(); netQueue = []; netRnd = null; netMsg = ''; netLast = ''; netFinding = null; netView = 'main'; setMode('online');
     NET = { id: row.id, code: row.code, me: row.white === netUser.id ? 'white' : 'black', white: row.white, black: row.black, status: row.status, result: row.result, moves: [], ply: 0, oppName: '', chan: null, reported: row.status === 'done' };
     for (i = 0; i < ms.length; i++) { if (!netApply(ms[i], true)) break; NET.moves.push(ms[i]); }
     NET.ply = NET.moves.length;
     turn = other(turn); endTurn();
     if (NET.status === 'done' && !gameOver) { gameOver = true; sqLabel.textContent = 'Game over'; }
-    if (NET.me === 'black') goal.theta += Math.PI;
+    if (NET.me === 'black') camFlip();
     NET.chan = sb.channel('game-' + NET.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: 'id=eq.' + NET.id }, function (p) { netRow(p.new); }).subscribe();
     netNames(); netPanel(); netEl.classList.remove('open');
     if (NET.status === 'waiting') netEl.classList.add('open');
@@ -18280,7 +18613,7 @@
   function netLeave() {
     if (!NET || netBusy()) return;
     if (NET.chan) sb.removeChannel(NET.chan);
-    if (NET.me === 'black') goal.theta += Math.PI;
+    if (NET.me === 'black') camFlip();
     NET = null; netQueue = []; netRnd = null; netMsg = ''; resetBoard(); status(); netPanel();
   }
   function netTick() {
@@ -18288,7 +18621,7 @@
     if (!netApply(netQueue.shift(), false)) { netQueue = []; netNote('The two boards disagree. Reload the page to catch up.'); }
   }
   function netStart() {
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); netBtn.style.display = '';
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); setMode(MODE);
     netBtn.addEventListener('click', function () { document.getElementById('fin').classList.remove('open'); netPanel(); netEl.classList.toggle('open'); });
     setInterval(netTick, 250);
     setInterval(netPollFind, 3000);
@@ -18299,6 +18632,101 @@
     });
   }
   if (SUPABASE_URL && SUPABASE_KEY) { var netSc = document.createElement('script'); netSc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'; netSc.onload = netStart; document.head.appendChild(netSc); }
+
+  // ---------- Captured pieces and the points lead ----------
+  // Read straight off the board after each move, so it is right after a reload or a rejoin too.
+  var matEl = document.getElementById('mat'), matKey = '', MATV = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }, MAT0 = { p: 8, n: 2, b: 2, r: 2, q: 1 }, MATG = { q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
+  function matRefresh() {
+    if (moving || cine) return;
+    var have = { white: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 }, black: { p: 0, n: 0, b: 0, r: 0, q: 0, k: 0 } }, sc = { white: 0, black: 0 }, lost = {}, f, r, q, key;
+    for (f = 0; f < 8; f++) for (r = 0; r < 8; r++) { q = grid[f][r]; if (q) { have[q.userData.team][q.userData.type]++; sc[q.userData.team] += MATV[q.userData.type]; } }
+    ['white', 'black'].forEach(function (side) {       // what each side has lost; a pawn that was promoted is not a lost pawn
+      var L = {}, promo = 0;
+      ['q', 'r', 'b', 'n'].forEach(function (t) { var d = MAT0[t] - have[side][t]; if (d < 0) { promo -= d; d = 0; } L[t] = d; });
+      L.p = Math.max(0, MAT0.p - have[side].p - promo); lost[side] = L;
+    });
+    key = JSON.stringify(lost) + sc.white + ',' + sc.black + (NET ? NET.me + NET.oppName : '');
+    if (key === matKey) return;
+    matKey = key; matEl.innerHTML = '';
+    ['black', 'white'].forEach(function (side) {
+      var row = document.createElement('div'), nm = document.createElement('span'), caps = document.createElement('span'), lead = document.createElement('span'), them = other(side), g = '', d = sc[side] - sc[them];
+      nm.className = 'mn'; nm.textContent = NET ? (side === NET.me ? 'You' : (NET.oppName || 'Opponent').replace(/ \(.*$/, '')) : side === 'white' ? 'White' : 'Black';
+      ['q', 'r', 'b', 'n', 'p'].forEach(function (t) { for (var i = 0; i < lost[them][t]; i++) g += MATG[t] + '\uFE0E'; });
+      caps.className = them === 'white' ? 'mw' : 'mb'; caps.textContent = g;
+      lead.className = 'ml'; lead.textContent = d > 0 ? '+' + d : '';
+      row.appendChild(nm); row.appendChild(caps); row.appendChild(lead); matEl.appendChild(row);
+    });
+  }
+
+  // ---------- Symbol badges for the overhead view ----------
+  // Looking straight down, crowns and helmets all look alike, so each fighter gets a flat disc with his chess symbol.
+  // The discs fade in as the camera goes overhead and are gone at any other angle, and during finishers.
+  var badgePool = [], badgeMats = {}, badgeGeo = null, badgeShown = false, BADGEG = { k: '\u265A', q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
+  function badgeMat(team, type) {
+    var key = team + type, c, g;
+    if (badgeMats[key]) return badgeMats[key];
+    c = document.createElement('canvas'); c.width = c.height = 128; g = c.getContext('2d');
+    g.beginPath(); g.arc(64, 64, 59, 0, Math.PI * 2); g.fillStyle = team === 'white' ? '#efe7d4' : '#1c1a24'; g.fill();
+    g.lineWidth = 6; g.strokeStyle = '#d8b36a'; g.stroke();
+    g.fillStyle = team === 'white' ? '#1c1a24' : '#efe7d4'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '84px "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols2", "DejaVu Sans", sans-serif';
+    g.fillText(BADGEG[type] + '\uFE0E', 64, 68);
+    badgeMats[key] = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: 0, depthTest: false, depthWrite: false });
+    return badgeMats[key];
+  }
+  function badgeTick() {
+    var w = cine || MODE === 'home' || !badgeOn ? 0 : Math.min(1, Math.max(0, (0.45 - orbit.phi) / 0.3)), i, n = 0, p, b, k;
+    if (w <= 0) { if (badgeShown) { for (i = 0; i < badgePool.length; i++) badgePool[i].visible = false; badgeShown = false; } return; }
+    try {
+      if (!badgeGeo) badgeGeo = new THREE.CircleGeometry(0.37, 28);
+      for (i = 0; i < fighters.length; i++) {
+        p = fighters[i];
+        if (!p.visible || !p.parent || Math.abs(p.position.x) > 4 || Math.abs(p.position.z) > 4) continue;
+        b = badgePool[n];
+        if (!b) { b = new THREE.Mesh(badgeGeo, badgeMat(p.userData.team, p.userData.type)); b.rotation.order = 'YXZ'; b.rotation.x = -Math.PI / 2; b.renderOrder = 50; board.add(b); badgePool.push(b); }
+        b.material = badgeMat(p.userData.team, p.userData.type); b.position.set(p.position.x, 0.2, p.position.z); b.rotation.y = orbit.theta; b.visible = true; n++;
+      }
+      for (i = n; i < badgePool.length; i++) badgePool[i].visible = false;
+      for (k in badgeMats) badgeMats[k].opacity = w;
+      badgeShown = true;
+    } catch (e) { badgeShown = false; }
+  }
+
+  // ---------- Home menu ----------
+  // Four ways in: a local game on this device, an online game, the account screen, and a sandbox for trying finishers.
+  var MODE = 'home', homeEl = document.getElementById('home'), homeTheta = null;
+  function homeRefresh() {
+    var on = !!(SUPABASE_URL && SUPABASE_KEY);
+    document.getElementById('hOnline').style.display = on ? '' : 'none';
+    document.getElementById('hLogin').style.display = on ? '' : 'none';
+    document.getElementById('hLogin').textContent = netUser ? 'Account · ' + netName : 'Log in';
+    document.getElementById('homeNote').textContent = on ? '' : 'Online play is on the web version of the game.';
+  }
+  function setMode(m) {
+    if (MODE === 'home' && m !== 'home') { if (!camFree()) applyView(); else if (homeTheta !== null) goal.theta = homeTheta + Math.PI * 2 * Math.round((goal.theta - homeTheta) / (Math.PI * 2)); }
+    MODE = m;
+    if (m === 'home') document.body.classList.add('home'); else document.body.classList.remove('home');
+    homeEl.style.display = m === 'home' ? 'flex' : 'none';
+    document.getElementById('finBtn').style.display = m === 'sandbox' ? '' : 'none';
+    matEl.style.display = m === 'local' || m === 'online' ? '' : 'none';
+    netBtn.style.display = m === 'online' && sb ? '' : 'none';
+    document.getElementById('fin').classList.remove('open');
+    if (m !== 'online') netEl.classList.remove('open');
+    homeRefresh();
+  }
+  function homeStart(m) { resetBoard(); status(); setMode(m); }
+  function homeOnline() { setMode('online'); if (!sb) return; netView = 'main'; netMsg = ''; netPanel(); netEl.classList.add('open'); }
+  document.getElementById('hLocal').addEventListener('click', function () { homeStart('local'); });
+  document.getElementById('hSand').addEventListener('click', function () { homeStart('sandbox'); });
+  document.getElementById('hOnline').addEventListener('click', homeOnline);
+  document.getElementById('hLogin').addEventListener('click', homeOnline);
+  document.getElementById('menuBtn').addEventListener('click', function () {
+    if (moving || cine) return;
+    if (NET) { netPanel(); netEl.classList.add('open'); return; }      // (in an online game: the panel has Resign and Leave game)
+    if (netFinding) netStopFind();
+    homeStart('home');
+  });
+  setMode(typeof location !== 'undefined' && /[?&]g=/.test(location.search || '') && SUPABASE_URL ? 'online' : 'home');
 
   var ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   function pick(x, y) {
@@ -18323,10 +18751,13 @@
     if (target && target.userData.team === turn) select(target); else deselect();
   }
 
-  document.getElementById('flip').addEventListener('click', function () { goal.theta += Math.PI; });
+  document.getElementById('flip').addEventListener('click', camFlip);
   document.getElementById('topview').addEventListener('click', function () {
-    topView = !topView;
-    goal.phi = topView ? MIN_PHI : 0.95;
+    VIEW = (VIEW + 1) % VIEWS.length; applyView();
+  });
+  document.getElementById('symBtn').addEventListener('click', function () {
+    badgeOn = !badgeOn; try { localStorage.setItem('fc_symbols', badgeOn ? '1' : '0'); } catch (e) {}
+    applyView();
   });
 
   // ---------- Loop ----------
@@ -18337,10 +18768,11 @@
     orbit.theta += (goal.theta - orbit.theta) * k;
     orbit.phi += (goal.phi - orbit.phi) * k;
     orbit.radius += (goal.radius - orbit.radius) * k;
+    orbit.tx += (goal.tx - orbit.tx) * k; orbit.tz += (goal.tz - orbit.tz) * k;
 
     var s = Math.sin(orbit.phi), cph = Math.cos(orbit.phi);
-    camera.position.set(orbit.radius * s * Math.sin(orbit.theta), orbit.radius * cph, orbit.radius * s * Math.cos(orbit.theta));
-    camera.lookAt(0, 0, 0);
+    camera.position.set(orbit.tx + orbit.radius * s * Math.sin(orbit.theta), orbit.radius * cph, orbit.tz + orbit.radius * s * Math.cos(orbit.theta));
+    camera.lookAt(orbit.tx, 0, orbit.tz);
     applyCineCamera();
 
     // Idle: breathing, a slight sword sway, heads scanning the field
@@ -18370,7 +18802,8 @@
       }
     }
 
-    updateMoves(dt);
+    if (MODE === 'home' && !moving && !cine) { if (homeTheta === null) homeTheta = goal.theta; goal.theta += dt * 0.1; }      // (the board turns slowly behind the menu)
+    updateMoves(dt); matRefresh(); badgeTick();
 
     glow.material.opacity = 0.4 + 0.2 * Math.sin(clock.elapsedTime * 4);
     renderer.render(scene, camera);
