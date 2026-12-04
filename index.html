@@ -132,6 +132,7 @@
   <button id="hOnline" class="hbtn">Play online</button>
   <button id="hLogin" class="hbtn">Log in</button>
   <button id="hSand" class="hsmall">Sandbox · test finishers</button>
+  <button id="hTheme" class="hsmall">Board: Classic</button>
   <div id="homeNote"></div>
 </div></div>
 <div id="lbTop" class="lb"></div><div id="lbBot" class="lb"></div>
@@ -18890,6 +18891,118 @@
     } catch (e) { badgeShown = false; }
   }
 
+  // ---------- Board themes ----------
+  // "Classic" is the bare board in the dark. "Nature" sets it down in a meadow: grass round it, a few blades on the squares, trees about.
+  // A tree that stands between the camera and the board goes see-through, and comes back when the camera has moved on.
+  var THEME = 'classic', THEMES = ['classic', 'nature'], decor = null, trees = [], flies = [], decorT = 0;
+  function buildNature() {
+    var g = new THREE.Group(), seed = 4242, pos = [], col = [], i, j, k, a, r, x, z, m, geo, ground, arr, rockM = new THREE.MeshLambertMaterial({ color: 0x6f716c }), PX = 8.9, PZ = -1.2;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    function blade(x, y, z, h, w) {
+      var f = rnd() * 6.283, lx = (rnd() - 0.5) * h * 0.6, lz = (rnd() - 0.5) * h * 0.6, cx = Math.cos(f) * w, cz = Math.sin(f) * w, v = rnd();
+      pos.push(x + cx, y, z + cz, x - cx, y, z - cz, x + lx, y + h, z + lz);
+      col.push(0.2 + 0.1 * v, 0.42 + 0.14 * v, 0.16 + 0.06 * v, 0.2 + 0.1 * v, 0.42 + 0.14 * v, 0.16 + 0.06 * v, 0.42 + 0.2 * v, 0.72 + 0.16 * v, 0.3 + 0.1 * v);      // (darker at the root, lighter at the tip)
+    }
+    function flower(x, z, c) {                         // a stem and a small four-cornered bloom, tipped a little toward the light
+      var hh = 0.16 + rnd() * 0.14, q = 0.035 + rnd() * 0.02, f = rnd() * 6.283, cx = Math.cos(f) * q, cz = Math.sin(f) * q, t = (rnd() - 0.5) * 0.03, n;
+      blade(x, 0.001, z, hh, 0.008);
+      pos.push(x + cx, hh + t, z + cz, x - cz, hh, z + cx, x - cx, hh - t, z - cz, x + cx, hh + t, z + cz, x - cx, hh - t, z - cz, x + cz, hh, z - cx);
+      for (n = 0; n < 6; n++) col.push(c[0], c[1], c[2]);
+    }
+    function tuft(x, y, z, h, n) { for (var k = 0; k < n; k++) blade(x + (rnd() - 0.5) * 0.08, y, z + (rnd() - 0.5) * 0.08, h * (0.7 + 0.6 * rnd()), 0.012 + 0.02 * h); }
+    function clear(x, z, wide, near, far) { return !(Math.abs(x) < wide && Math.abs(z) > near && Math.abs(z) < far) && (x - PX) * (x - PX) + (z - PZ) * (z - PZ) > 7.3; }      // (kept open at both ends, where the scaffold is raised)
+    function tree(x, z, sc, pine) {
+      var t = new THREE.Group(), trunkM = new THREE.MeshLambertMaterial({ color: 0x5a4030 }), leafM = new THREE.MeshLambertMaterial({ color: pine ? 0x2c5a33 : 0x4c8038 }), k, b;
+      b = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * sc, 0.17 * sc, 1.2 * sc, 6), trunkM); b.position.y = 0.6 * sc; t.add(b);
+      if (pine) for (k = 0; k < 3; k++) { b = new THREE.Mesh(new THREE.CylinderGeometry(0, (0.9 - 0.22 * k) * sc, (1.3 - 0.15 * k) * sc, 7), leafM); b.position.y = (1.5 + 0.7 * k) * sc; t.add(b); }
+      else {
+        b = new THREE.Mesh(new THREE.SphereGeometry(0.95 * sc, 6, 4), leafM); b.position.y = 1.9 * sc; t.add(b);
+        b = new THREE.Mesh(new THREE.SphereGeometry(0.6 * sc, 6, 4), leafM); b.position.set(0.5 * sc, 2.35 * sc, 0.2 * sc); t.add(b);
+      }
+      t.position.set(x, 0, z); t.rotation.y = rnd() * 6.283; g.add(t); trees.push({ g: t, m: [trunkM, leafM], o: 1, sway: true });
+    }
+    ground = new THREE.Mesh(new THREE.CircleGeometry(34, 40), new THREE.MeshLambertMaterial({ color: 0x33602b })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
+    for (i = -4; i <= 4; i++) for (j = -4; j <= 4; j++) if (rnd() < 0.5) tuft(i + (rnd() - 0.5) * 0.3, BOARD_TOP + 0.002, j + (rnd() - 0.5) * 0.3, 0.1, 3);
+    for (i = 0; i < 340; i++) { a = rnd() * 6.283; r = 5.0 + 10 * Math.sqrt(rnd()); x = Math.cos(a) * r; z = Math.sin(a) * r; if (Math.abs(x) < 5.0 && Math.abs(z) < 5.0) continue; tuft(x, 0.001, z, 0.26, 4); }
+    // wild flowers in drifts: white, yellow, violet, red
+    [[0.95, 0.95, 0.9], [0.98, 0.84, 0.25], [0.66, 0.5, 0.9], [0.85, 0.22, 0.22]].forEach(function (c) {
+      for (i = 0; i < 5; i++) {
+        a = rnd() * 6.283; r = 5.6 + rnd() * 7; x = Math.cos(a) * r; z = Math.sin(a) * r;
+        for (j = 0; j < 7; j++) flower(x + (rnd() - 0.5) * 1.3, z + (rnd() - 0.5) * 1.3, c);
+      }
+    });
+    // reeds round the pond
+    for (i = 0; i < 26; i++) { a = rnd() * 6.283; r = 1.75 + rnd() * 0.5; tuft(PX + Math.cos(a) * r, 0.001, PZ + Math.sin(a) * r * 0.8, 0.55, 3); }
+    geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+    g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+    for (i = 0; i < 20; i++) { a = i * 0.3142 + rnd() * 0.2; r = 7.3 + rnd() * 3.4; x = Math.cos(a) * r; z = Math.sin(a) * r; if (clear(x, z, 6.0, 5.0, 10.6)) tree(x, z, 0.9 + rnd() * 0.7, rnd() < 0.6); }
+    for (i = 0; i < 16; i++) { a = rnd() * 6.283; r = 12 + rnd() * 6; x = Math.cos(a) * r; z = Math.sin(a) * r; if (clear(x, z, 4.5, 0, 11)) tree(x, z, 1.1 + rnd() * 0.9, rnd() < 0.6); }
+    for (i = 0; i < 8; i++) {
+      a = rnd() * 6.283; r = 5.7 + rnd() * 5; x = Math.cos(a) * r; z = Math.sin(a) * r; if (!clear(x, z, 6.0, 5.0, 10.6)) continue;
+      m = new THREE.Mesh(new THREE.BoxGeometry(0.4 + rnd() * 0.5, 0.25 + rnd() * 0.3, 0.35 + rnd() * 0.5), rockM); m.position.set(x, 0.1, z); m.rotation.set(rnd() * 0.4, rnd() * 3, rnd() * 0.4); g.add(m);
+    }
+    // a pond, with a pale shore
+    m = new THREE.Mesh(new THREE.CircleGeometry(2.0, 16), new THREE.MeshLambertMaterial({ color: 0x6b6a4e })); m.rotation.x = -Math.PI / 2; m.scale.y = 0.8; m.position.set(PX, 0.004, PZ); g.add(m);
+    m = new THREE.Mesh(new THREE.CircleGeometry(1.7, 16), new THREE.MeshStandardMaterial({ color: 0x1b3a4c, metalness: 0.55, roughness: 0.22 })); m.rotation.x = -Math.PI / 2; m.scale.y = 0.8; m.position.set(PX, 0.008, PZ); g.add(m);
+    // a worn dirt road out from each end of the board, the way the condemned are walked
+    [1, -1].forEach(function (e) { m = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 9.5), new THREE.MeshLambertMaterial({ color: 0x4b3b29 })); m.rotation.x = -Math.PI / 2; m.position.set(0, 0.003, e * 9.4); g.add(m); });
+    // bushes close in (they go see-through like the trees), stumps, and a fallen log
+    for (i = 0; i < 14; i++) {
+      a = rnd() * 6.283; r = 5.9 + rnd() * 4.6; x = Math.cos(a) * r; z = Math.sin(a) * r; if (!clear(x, z, 6.0, 5.0, 10.6)) continue;
+      k = new THREE.MeshLambertMaterial({ color: rnd() < 0.5 ? 0x2f5a2c : 0x3d6b30 }); m = new THREE.Mesh(new THREE.SphereGeometry(0.42 + rnd() * 0.3, 6, 4), k);
+      m.scale.y = 0.72; m.position.set(x, 0.22, z); g.add(m); trees.push({ g: m, m: [k, k], o: 1, sway: false });
+    }
+    for (i = 0; i < 4; i++) {
+      a = rnd() * 6.283; r = 6.2 + rnd() * 5; x = Math.cos(a) * r; z = Math.sin(a) * r; if (!clear(x, z, 6.0, 5.0, 10.6)) continue;
+      m = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.3, 7), new THREE.MeshLambertMaterial({ color: 0x4e3826 })); m.position.set(x, 0.15, z); g.add(m);
+      m = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.02, 7), new THREE.MeshLambertMaterial({ color: 0xb59a6c })); m.position.set(x, 0.31, z); g.add(m);
+    }
+    m = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 2.2, 7), new THREE.MeshLambertMaterial({ color: 0x47331f })); m.rotation.set(Math.PI / 2, 0, 0.6); m.position.set(-8.2, 0.18, 2.6); g.add(m);
+    // the moon, and stars behind the trees
+    m = new THREE.Mesh(new THREE.SphereGeometry(2.3, 14, 10), new THREE.MeshBasicMaterial({ color: 0xe3e9f2, fog: false })); m.position.set(-26, 27, -38); g.add(m);
+    arr = []; for (i = 0; i < 140; i++) { a = rnd() * 6.283; r = 0.15 + rnd() * 1.2; arr.push(Math.cos(a) * Math.cos(r) * 54, Math.sin(r) * 54, Math.sin(a) * Math.cos(r) * 54); }
+    geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+    g.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.22, fog: false, transparent: true, opacity: 0.85 })));
+    // fireflies, in three swarms that glow and fade out of step
+    for (k = 0; k < 3; k++) {
+      arr = []; m = [];
+      for (i = 0; i < 13; i++) { a = rnd() * 6.283; r = 5.4 + rnd() * 7; m.push([Math.cos(a) * r, 0.35 + rnd() * 1.5, Math.sin(a) * r, rnd() * 6.283, 0.3 + rnd() * 0.5]); arr.push(0, 0, 0); }
+      geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+      j = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xd8ff78, size: 0.11, transparent: true, opacity: 0, depthWrite: false }));
+      j.frustumCulled = false; g.add(j); flies.push({ p: j, home: m, ph: k * 2.1 });
+    }
+    board.add(g);
+    return g;
+  }
+  function decorTick(dt) {
+    if (!decor || !decor.visible) return;
+    decorT += dt;
+    flies.forEach(function (f) {                       // each drifts about its own spot
+      var a = f.p.geometry.attributes.position, n, h;
+      for (n = 0; n < f.home.length; n++) { h = f.home[n]; a.setXYZ(n, h[0] + 0.5 * Math.sin(decorT * h[4] + h[3]), h[1] + 0.25 * Math.sin(decorT * h[4] * 1.7 + h[3] * 2), h[2] + 0.5 * Math.cos(decorT * h[4] * 0.8 + h[3])); }
+      a.needsUpdate = true; f.p.material.opacity = Math.max(0, Math.sin(decorT * 1.3 + f.ph)) * 0.95;
+    });
+    var cx = camera.position.x, cz = camera.position.z, L = cx * cx + cz * cz, k = Math.min(1, dt * 6), i, t, px, pz, u, ex, ez, want, j;
+    for (i = 0; i < trees.length; i++) {
+      t = trees[i]; px = t.g.position.x; pz = t.g.position.z; want = 1;
+      if (t.sway) { t.g.rotation.z = 0.016 * Math.sin(decorT * 0.9 + i * 1.3); t.g.rotation.x = 0.012 * Math.sin(decorT * 0.7 + i * 2.1); }      // (a light wind in the trees)
+      if (L > 9) { u = (px * cx + pz * cz) / L; ex = px - cx * u; ez = pz - cz * u; if (u > 0.12 && u < 1.2 && ex * ex + ez * ez < 38) want = 0.1; }
+      if ((px - cx) * (px - cx) + (pz - cz) * (pz - cz) < 14) want = 0.1;
+      if (Math.abs(want - t.o) < 0.004) continue;
+      t.o += (want - t.o) * k;
+      for (j = 0; j < 2; j++) { t.m[j].opacity = t.o; t.m[j].transparent = t.o < 0.98; t.m[j].depthWrite = t.o > 0.6; }
+    }
+  }
+  function setTheme(name) {
+    THEME = THEMES.indexOf(name) >= 0 ? name : 'classic';
+    if (THEME === 'nature' && !decor) { try { decor = buildNature(); } catch (e) { decor = null; THEME = 'classic'; } }
+    if (decor) decor.visible = THEME === 'nature';
+    try { localStorage.setItem('fc_theme', THEME); } catch (e) {}
+    document.getElementById('hTheme').textContent = 'Board: ' + THEME.charAt(0).toUpperCase() + THEME.slice(1);
+  }
+  document.getElementById('hTheme').addEventListener('click', function () { setTheme(THEMES[(THEMES.indexOf(THEME) + 1) % THEMES.length]); });
+  (function () { var t = 'classic'; try { t = localStorage.getItem('fc_theme') || 'classic'; } catch (e) {} if (t !== 'classic') setTheme(t); })();
+
   // ---------- Home menu ----------
   // Four ways in: a local game on this device, an online game, the account screen, and a sandbox for trying finishers.
   var MODE = 'home', homeEl = document.getElementById('home'), homeTheta = null;
@@ -19001,7 +19114,7 @@
     }
 
     if (MODE === 'home' && !moving && !cine) { if (homeTheta === null) homeTheta = goal.theta; goal.theta += dt * 0.1; }      // (the board turns slowly behind the menu)
-    updateMoves(dt); matRefresh(); badgeTick();
+    updateMoves(dt); matRefresh(); badgeTick(); decorTick(dt);
 
     glow.material.opacity = 0.4 + 0.2 * Math.sin(clock.elapsedTime * 4);
     renderer.render(scene, camera);
