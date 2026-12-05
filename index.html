@@ -21009,7 +21009,7 @@
   // ---------- Board themes ----------
   // "Classic" is the bare board in the dark. "Nature" sets it down in a meadow: grass round it, a few blades on the squares, trees about.
   // A tree that stands between the camera and the board goes see-through, and comes back when the camera has moved on.
-  var THEME = 'classic', THEMES = ['classic', 'nature', 'battlefield', 'volcanic', 'palace'], decors = {}, trees = [], flies = [], flames = [], flags = [], pulses = [], drifts = [], ticks = [], decorT = 0;
+  var THEME = 'classic', THEMES = ['classic', 'nature', 'battlefield', 'volcanic', 'palace', 'moon'], decors = {}, trees = [], flies = [], flames = [], flags = [], pulses = [], drifts = [], ticks = [], decorT = 0;
   // Far scenery is cut into slices round the board, each its own piece, so a slice that comes between the eye and the board (zoomed well out, or tilted low on a tall screen) thins away like a tree does.
   function sectorMeshes(SEC, R, g, mk) {
     SEC.forEach(function (S, s) {
@@ -22235,6 +22235,197 @@
     board.add(g);
     return g;
   }
+  // ---------- Moon: grey dust and craters under a black sky, the Earth hanging over the far hills, and what the first visitors left standing ----------
+  function buildMoon() {
+    var g = new THREE.Group(), seed = 19690, i, k, m, c, o, n, used = [], GP = [], GC = [], PP = [], PC = [], SUN = [6 / 15.13, 12 / 15.13, 7 / 15.13], TRK, WALK = [],
+      REG = [0.2, 0.2, 0.195], ROCKC = [0.15, 0.15, 0.146], WHITE = [0.72, 0.72, 0.7], FOIL = [0.6, 0.43, 0.1], METAL = [0.3, 0.31, 0.33], BLACKC = [0.02, 0.02, 0.022], PANEL = [0.04, 0.07, 0.2], ARMY = [[0.72, 0.7, 0.62], [0.36, 0.07, 0.07]], GOLDC = [0.55, 0.38, 0.1];
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+    function put(geo, mt, x, y, z, parent) { var q = new THREE.Mesh(geo, mt); q.position.set(x, y, z); (parent || g).add(q); return q; }
+    function tall(obj, m0) { trees.push({ g: obj, m: [m0, m0], o: 1, sway: false, d: g }); }
+    function lam(nofog) { var p = { vertexColors: true, side: THREE.DoubleSide }; if (nofog) p.fog = false; return new THREE.MeshLambertMaterial(p); }
+    function sh(cl, kk) { kk *= 0.94 + 0.12 * rnd(); return [cl[0] * kk, cl[1] * kk, cl[2] * kk]; }
+    function tri3(P, C, a, b, c2, cl) { P.push(a[0], a[1], a[2], b[0], b[1], b[2], c2[0], c2[1], c2[2]); C.push(cl[0], cl[1], cl[2], cl[0], cl[1], cl[2], cl[0], cl[1], cl[2]); }
+    function quad(P, C, a, b, c2, d, cl) { tri3(P, C, a, b, c2, cl); tri3(P, C, a, c2, d, cl); }
+    function cmesh(P, C, mt) { var ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); ge.computeVertexNormals(); return new THREE.Mesh(ge, mt || lam()); }
+    function limb(P, C, a, b, r0, r1, cl, sides) {
+      var d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || 1, u, v, s, c0, s0, c1, s1, A0, A1, B0, B1, f0 = sides === 4 ? 0.7854 : 0;
+      d = [d[0] / l, d[1] / l, d[2] / l];
+      u = Math.abs(d[1]) < 0.9 ? [-d[2], 0, d[0]] : [1, 0, 0]; l = u[0] * d[0] + u[1] * d[1] + u[2] * d[2]; u = [u[0] - d[0] * l, u[1] - d[1] * l, u[2] - d[2] * l]; l = Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]) || 1; u = [u[0] / l, u[1] / l, u[2] / l];
+      v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+      for (s = 0; s < sides; s++) {
+        c0 = Math.cos(f0 + s / sides * 6.283); s0 = Math.sin(f0 + s / sides * 6.283); c1 = Math.cos(f0 + (s + 1) / sides * 6.283); s1 = Math.sin(f0 + (s + 1) / sides * 6.283);
+        A0 = [a[0] + (u[0] * c0 + v[0] * s0) * r0, a[1] + (u[1] * c0 + v[1] * s0) * r0, a[2] + (u[2] * c0 + v[2] * s0) * r0]; A1 = [a[0] + (u[0] * c1 + v[0] * s1) * r0, a[1] + (u[1] * c1 + v[1] * s1) * r0, a[2] + (u[2] * c1 + v[2] * s1) * r0];
+        B0 = [b[0] + (u[0] * c0 + v[0] * s0) * r1, b[1] + (u[1] * c0 + v[1] * s0) * r1, b[2] + (u[2] * c0 + v[2] * s0) * r1]; B1 = [b[0] + (u[0] * c1 + v[0] * s1) * r1, b[1] + (u[1] * c1 + v[1] * s1) * r1, b[2] + (u[2] * c1 + v[2] * s1) * r1];
+        tri3(P, C, A0, B0, A1, sh(cl, 0.82 + 0.26 * (s % 2))); tri3(P, C, A1, B0, B1, sh(cl, 0.82 + 0.26 * (s % 2)));
+      }
+    }
+    function disc(P, C, x, y, z, r, sides, cl) { var s; for (s = 0; s < sides; s++) tri3(P, C, [x, y, z], [x + Math.cos((s + 1) / sides * 6.283) * r, y, z + Math.sin((s + 1) / sides * 6.283) * r], [x + Math.cos(s / sides * 6.283) * r, y, z + Math.sin(s / sides * 6.283) * r], cl); }
+    function box(P, C, cx, cy, cz, sx, sy, sz, cl) {
+      var x0 = cx - sx / 2, x1 = cx + sx / 2, y0 = cy - sy / 2, y1 = cy + sy / 2, z0 = cz - sz / 2, z1 = cz + sz / 2, V = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]];
+      [[4, 5, 6, 7, 1.12], [0, 1, 5, 4, 0.82], [1, 2, 6, 5, 0.95], [2, 3, 7, 6, 0.82], [3, 0, 4, 7, 0.95], [0, 3, 2, 1, 0.55]].forEach(function (f) { var c2 = sh(cl, f[4]); tri3(P, C, V[f[0]], V[f[1]], V[f[2]], c2); tri3(P, C, V[f[0]], V[f[2]], V[f[3]], c2); });
+    }
+    function place(DP, DC, P, C, x, y, z, ry, s) { var q, c2 = Math.cos(ry), sn = Math.sin(ry); for (q = 0; q < P.length; q += 3) { DP.push(x + (P[q] * c2 + P[q + 2] * sn) * s, y + P[q + 1] * s, z + (-P[q] * sn + P[q + 2] * c2) * s); DC.push(C[q], C[q + 1], C[q + 2]); } }
+    function crag(P, C, x, z, r0, h, sides, rings, jit, topR, lx, lz, pw, cl) {
+      var R = [], q, s, t, rr, an, ph = rnd() * 6.283, A, Bq, Cq, D;
+      lx = lx || 0; lz = lz || 0;
+      for (q = 0; q <= rings; q++) { t = q / rings; R.push([]); for (s = 0; s < sides; s++) { an = ph + s / sides * 6.283 + (q ? (rnd() - 0.5) * jit * 1.2 : 0); rr = (topR + (r0 - topR) * Math.pow(1 - t, pw || 1)) * (1 + (rnd() - 0.5) * 2 * jit); R[q].push([x + lx * t + Math.cos(an) * rr, h * t * (q === rings || !q ? 1 : 1 + (rnd() - 0.5) * jit), z + lz * t + Math.sin(an) * rr]); } }
+      for (q = 0; q < rings; q++) for (s = 0; s < sides; s++) { A = R[q][s]; Bq = R[q][(s + 1) % sides]; Cq = R[q + 1][(s + 1) % sides]; D = R[q + 1][s]; tri3(P, C, A, Cq, Bq, sh(cl, 0.85 + 0.25 * rnd())); tri3(P, C, A, D, Cq, sh(cl, 0.85 + 0.25 * rnd())); }
+      Cq = [x + lx, h, z + lz]; for (s = 0; s < sides; s++) tri3(P, C, R[rings][s], Cq, R[rings][(s + 1) % sides], sh(cl, 1.08));
+    }
+    function dome(P, C, x, y0, z, r, cl, squash) {     // half a ball, panelled
+      var q, s, S = 10, E = [0, 0.5, 0.85], R = [], an;
+      for (q = 0; q < 3; q++) { R.push([]); for (s = 0; s < S; s++) { an = s / S * 6.283; R[q].push([x + Math.cos(an) * r * Math.sqrt(1 - E[q] * E[q]), y0 + E[q] * r * (squash || 1), z + Math.sin(an) * r * Math.sqrt(1 - E[q] * E[q])]); } }
+      for (s = 0; s < S; s++) { for (q = 0; q < 2; q++) quad(P, C, R[q][s], R[q][(s + 1) % S], R[q + 1][(s + 1) % S], R[q + 1][s], sh(cl, (s + q) % 2 ? 0.9 : 1.05)); tri3(P, C, R[2][s], R[2][(s + 1) % S], [x, y0 + r * (squash || 1), z], sh(cl, 1.1)); }
+    }
+    function off(x, z) { return (Math.abs(x) < 6.0 && Math.abs(z) > 5.0 && Math.abs(z) < 10.6) || (Math.abs(x) < 5.6 && Math.abs(z) < 5.6); }
+    function gap(x, z) { var q, d = 1e9, e; for (q = 0; q < used.length; q++) { e = Math.sqrt((x - used[q][0]) * (x - used[q][0]) + (z - used[q][1]) * (z - used[q][1])) - used[q][2]; if (e < d) d = e; } return d; }
+    function spot(r0, r1, rad) {
+      var best = null, bd = -1e9, t, a, r, x, z, d;
+      for (t = 0; t < 60 && (t < 14 || !best); t++) { a = rnd() * 6.283; r = r0 + rnd() * (r1 - r0); x = Math.cos(a) * r; z = Math.sin(a) * r; if (off(x, z) || (rad > 0.6 && off(x + (x > 0 ? -rad : rad) * 0.7, z)) || (rad > 0.6 && off(x, z + (z > 0 ? -rad : rad) * 0.7))) continue; d = gap(x, z) - rad; if (d > bd) { bd = d; best = { x: x, z: z }; } }
+      if (!best) best = { x: r0 + 1.5, z: 0 };
+      used.push([best.x, best.z, rad]);
+      return best;
+    }
+    function chaikin(q0) { var o2 = [q0[0]], q; for (q = 0; q < q0.length - 1; q++) o2.push([q0[q][0] * 0.75 + q0[q + 1][0] * 0.25, q0[q][1] * 0.75 + q0[q + 1][1] * 0.25], [q0[q][0] * 0.25 + q0[q + 1][0] * 0.75, q0[q][1] * 0.25 + q0[q + 1][1] * 0.75]); o2.push(q0[q0.length - 1]); return o2; }
+    // A crater: the ground thrown up into a ring, sloping back down inside to a darker floor; the big ones with a peak in the middle, the fresh ones with bright streaks flung out round them.
+    function crater(x, z, R, rays) {
+      var S = R < 0.8 ? 9 : 14, s, h = R * (0.13 + rnd() * 0.05), O = [], T = [], I = [], an, j, ph = rnd() * 6.283;
+      for (s = 0; s < S; s++) { an = ph + s / S * 6.283; j = 1 + (rnd() - 0.5) * 0.14; O.push([x + Math.cos(an) * R * 1.42 * j, 0.004, z + Math.sin(an) * R * 1.42 * j]); T.push([x + Math.cos(an) * R * j, h * (0.85 + 0.3 * rnd()), z + Math.sin(an) * R * j]); I.push([x + Math.cos(an) * R * 0.66 * j, 0.012, z + Math.sin(an) * R * 0.66 * j]); }
+      for (s = 0; s < S; s++) { j = (s + 1) % S; quad(GP, GC, O[s], O[j], T[j], T[s], sh(REG, 1.08)); quad(GP, GC, T[s], T[j], I[j], I[s], sh(REG, 0.82)); tri3(GP, GC, I[s], I[j], [x, 0.012, z], sh(REG, 0.66)); }
+      if (R > 2.2) crag(GP, GC, x, z, R * 0.2, h * 1.1, 6, 2, 0.2, R * 0.04, 0, 0, 0.9, [REG[0] * 0.9, REG[1] * 0.9, REG[2] * 0.9]);
+      if (rays) for (s = 0; s < 9; s++) { an = ph + s * 0.7 + rnd() * 0.3; j = R * (2.4 + rnd() * 2.6); tri3(GP, GC, [x + Math.cos(an - 0.09) * R * 1.4, 0.0025, z + Math.sin(an - 0.09) * R * 1.4], [x + Math.cos(an + 0.09) * R * 1.4, 0.0025, z + Math.sin(an + 0.09) * R * 1.4], [x + Math.cos(an) * j, 0.0025, z + Math.sin(an) * j], [REG[0] * 1.22, REG[1] * 1.22, REG[2] * 1.2]); }
+    }
+    function banner(P, C, team) {                      // a standard planted in the dust, held out along its top edge because nothing here will lift it
+      limb(P, C, [0, 0, 0], [0, 2.3, 0], 0.03, 0.025, METAL, 5); limb(P, C, [0, 2.26, 0], [1.2, 2.26, 0], 0.014, 0.014, METAL, 4);
+      quad(P, C, [0.03, 2.25, 0], [1.2, 2.25, 0], [1.2, 1.5, 0], [0.03, 1.5, 0], ARMY[team]); quad(P, C, [0.03, 2.25, 0.004], [1.2, 2.25, 0.004], [1.2, 2.13, 0.004], [0.03, 2.13, 0.004], GOLDC); quad(P, C, [0.44, 1.82, 0.004], [0.62, 2.02, 0.004], [0.8, 1.82, 0.004], [0.62, 1.62, 0.004], team ? BLACKC : [0.36, 0.07, 0.07]);
+    }
+    function astro(P, C, pose) {                       // one of the visitors, suited
+      var S2 = [0.74, 0.74, 0.72], G2 = [0.42, 0.42, 0.42];
+      [-0.11, 0.11].forEach(function (zz) { box(P, C, 0.02, 0.05, zz, 0.24, 0.1, 0.14, G2); box(P, C, 0, 0.3, zz, 0.16, 0.42, 0.15, S2); });
+      box(P, C, 0, 0.74, 0, 0.26, 0.48, 0.42, S2); box(P, C, -0.2, 0.8, 0, 0.16, 0.5, 0.34, [0.6, 0.6, 0.58]); box(P, C, 0.14, 0.76, 0, 0.03, 0.16, 0.2, G2); box(P, C, 0, 0.53, 0, 0.27, 0.05, 0.43, G2);
+      box(P, C, 0, 1.14, 0, 0.3, 0.3, 0.3, S2); box(P, C, 0.155, 1.14, 0, 0.02, 0.2, 0.24, FOIL);
+      if (pose === 1) { limb(P, C, [0, 0.92, 0.25], [0.12, 0.98, 0.42], 0.065, 0.06, S2, 4); limb(P, C, [0.12, 0.98, 0.42], [0.2, 1.22, 0.2], 0.06, 0.055, S2, 4); box(P, C, 0.2, 1.24, 0.19, 0.09, 0.09, 0.09, G2); limb(P, C, [0, 0.92, -0.25], [0.02, 0.56, -0.3], 0.065, 0.06, S2, 4); box(P, C, 0.02, 0.52, -0.3, 0.09, 0.09, 0.09, G2); }
+      else { [-1, 1].forEach(function (sd) { limb(P, C, [0, 0.92, sd * 0.25], [0.03, 0.72, sd * 0.4], 0.065, 0.06, S2, 4); limb(P, C, [0.03, 0.72, sd * 0.4], [0.1, 0.58, sd * 0.24], 0.06, 0.055, S2, 4); box(P, C, 0.1, 0.57, sd * 0.23, 0.09, 0.09, 0.09, G2); }); }
+      box(P, C, 0, 0.94, 0.27, 0.12, 0.07, 0.015, [0.5, 0.06, 0.06]);
+    }
+
+    // the ground: one grey sheet out to the hills, paler and darker in great patches
+    put(new THREE.CircleGeometry(86, 48), new THREE.MeshLambertMaterial({ color: 0x333332 }), 0, 0, 0).rotation.x = -Math.PI / 2; g.children[g.children.length - 1].receiveShadow = true;
+    for (i = 0; i < 60; i++) { k = rnd() * 6.283; c = 6.5 + rnd() * 60; n = 1.2 + rnd() * (c > 25 ? 7 : 2.6); m = []; for (o = 0; o < 10; o++) m.push(1 + (rnd() - 0.5) * 0.6); for (o = 0; o < 10; o++) tri3(GP, GC, [Math.cos(k) * c, 0.0015 + (i % 2) * 0.0005, Math.sin(k) * c], [Math.cos(k) * c + Math.cos((o + 1) * 0.6283) * n * m[(o + 1) % 10], 0.0015 + (i % 2) * 0.0005, Math.sin(k) * c + Math.sin((o + 1) * 0.6283) * n * m[(o + 1) % 10]], [Math.cos(k) * c + Math.cos(o * 0.6283) * n * m[o], 0.0015 + (i % 2) * 0.0005, Math.sin(k) * c + Math.sin(o * 0.6283) * n * m[o]], i % 2 ? [REG[0] * 0.84, REG[1] * 0.84, REG[2] * 0.84] : [REG[0] * 1.14, REG[1] * 1.14, REG[2] * 1.13]); }
+
+    // what was left here: the lander, the rover and its tracks, two standards, instruments, and two of the crew still about
+    used.push([-10.6, -11.4, 4.2], [11.4, 9.6, 2.6], [8.3, 3.4, 0.9], [-7.2, -8.6, 1.2], [-12.6, 9.2, 1.6]);
+    TRK = chaikin(chaikin(chaikin([[-8.6, -9.4], [-12.4, -3], [-10.8, 5.5], [-4.5, 12.6], [4, 13.4], [10.2, 10.4]])));
+    TRK.forEach(function (q, e) { if (e % 3 === 0) used.push([q[0], q[1], 1.0]); });
+    [-0.45, 0.45].forEach(function (sd) {
+      var q, a, b, dx, dz, l;
+      for (q = 0; q < TRK.length - 1; q++) { a = TRK[q]; b = TRK[q + 1]; dx = b[0] - a[0]; dz = b[1] - a[1]; l = Math.sqrt(dx * dx + dz * dz) || 1; dx /= l; dz /= l; quad(GP, GC, [a[0] - dz * (sd - 0.09), 0.0035, a[1] + dx * (sd - 0.09)], [a[0] - dz * (sd + 0.09), 0.0035, a[1] + dx * (sd + 0.09)], [b[0] - dz * (sd + 0.09), 0.0035, b[1] + dx * (sd + 0.09)], [b[0] - dz * (sd - 0.09), 0.0035, b[1] + dx * (sd - 0.09)], sh(REG, q % 2 ? 0.66 : 0.74)); }
+    });
+    [[[-9.2, -10.2], [-7.4, -8.6]], [[-9.0, -10.0], [-8.6, -5.5], [-6.8, -1.0]], [[10.6, 8.6], [8.5, 3.8]], [[-9.4, -10.4], [-12.2, -7.6], [-13.6, -3.4]]].forEach(function (W) {
+      var q, t, a, b, dx, dz, l, nn;
+      for (q = 0; q < W.length - 1; q++) { a = W[q]; b = W[q + 1]; dx = b[0] - a[0]; dz = b[1] - a[1]; l = Math.sqrt(dx * dx + dz * dz); nn = Math.floor(l / 0.42); for (t = 0; t < nn; t++) { c = [a[0] + dx * t / nn - dz / l * (t % 2 ? 0.11 : -0.11), a[1] + dz * t / nn + dx / l * (t % 2 ? 0.11 : -0.11)]; if (off(c[0], c[1])) continue; quad(GP, GC, [c[0] - dx / l * 0.12 + dz / l * 0.05, 0.003, c[1] - dz / l * 0.12 - dx / l * 0.05], [c[0] + dx / l * 0.12 + dz / l * 0.05, 0.003, c[1] + dz / l * 0.12 - dx / l * 0.05], [c[0] + dx / l * 0.12 - dz / l * 0.05, 0.003, c[1] + dz / l * 0.12 + dx / l * 0.05], [c[0] - dx / l * 0.12 - dz / l * 0.05, 0.003, c[1] - dz / l * 0.12 + dx / l * 0.05], [REG[0] * 0.62, REG[1] * 0.62, REG[2] * 0.62]); } }
+    });
+    (function () {                                     // the lander
+      var P = [], C = [], mt = lam(), ms, s, a, L2;
+      limb(P, C, [0, 1.3, 0], [0, 2.5, 0], 1.55, 1.55, FOIL, 8); disc(P, C, 0, 2.5, 0, 1.55, 8, sh(FOIL, 0.9)); disc(P, C, 0, 1.3, 0, 1.55, 8, sh(FOIL, 0.5)); limb(P, C, [0, 1.3, 0], [0, 0.55, 0], 0.3, 0.62, METAL, 8);
+      for (s = 0; s < 4; s++) { a = s * 1.5708 + 0.7854; L2 = [Math.cos(a), Math.sin(a)]; limb(P, C, [L2[0] * 1.45, 2.3, L2[1] * 1.45], [L2[0] * 3.0, 0.12, L2[1] * 3.0], 0.06, 0.05, METAL, 5); limb(P, C, [L2[0] * 1.45, 1.4, L2[1] * 1.45], [L2[0] * 2.5, 0.85, L2[1] * 2.5], 0.04, 0.04, METAL, 4); limb(P, C, [L2[0] * 3.0, 0.02, L2[1] * 3.0], [L2[0] * 3.0, 0.12, L2[1] * 3.0], 0.36, 0.3, FOIL, 8); disc(P, C, L2[0] * 3.0, 0.12, L2[1] * 3.0, 0.3, 8, sh(FOIL, 0.9)); }
+      for (s = 0; s < 7; s++) limb(P, C, [1.9 + s * 0.16 - 0.5, 2.2 - s * 0.3, -0.16], [1.9 + s * 0.16 - 0.5, 2.2 - s * 0.3, 0.16], 0.02, 0.02, METAL, 4);
+      limb(P, C, [1.4, 2.3, -0.16], [2.5, 0.25, -0.16], 0.02, 0.02, METAL, 4); limb(P, C, [1.4, 2.3, 0.16], [2.5, 0.25, 0.16], 0.02, 0.02, METAL, 4);
+      box(P, C, 0, 3.3, 0, 1.9, 1.5, 1.7, [0.5, 0.51, 0.53]); box(P, C, 0.3, 4.2, 0, 1.1, 0.4, 1.2, [0.44, 0.45, 0.47]); box(P, C, 0.96, 3.5, 0.42, 0.02, 0.4, 0.4, BLACKC); box(P, C, 0.96, 3.5, -0.42, 0.02, 0.4, 0.4, BLACKC); box(P, C, 0.97, 2.85, 0, 0.03, 0.5, 0.56, [0.35, 0.36, 0.38]);
+      [-1, 1].forEach(function (zz) { box(P, C, -0.5, 3.4, zz * 1.05, 0.5, 0.5, 0.4, METAL); limb(P, C, [-0.5, 3.4, zz * 1.25], [-0.5, 3.4, zz * 1.5], 0.07, 0.13, BLACKC, 6); limb(P, C, [-0.5, 3.65, zz * 1.05], [-0.5, 3.95, zz * 1.05], 0.07, 0.13, BLACKC, 6); });
+      limb(P, C, [-0.2, 4.4, 0.4], [-0.5, 5.3, 0.7], 0.025, 0.025, METAL, 4); for (s = 0; s < 8; s++) tri3(P, C, [-0.5, 5.3, 0.7], [-0.5 + Math.cos(s * 0.785) * 0.55 - 0.18, 5.56 + 0.1, 0.7 + Math.sin(s * 0.785) * 0.55 + 0.2], [-0.5 + Math.cos((s + 1) * 0.785) * 0.55 - 0.18, 5.56 + 0.1, 0.7 + Math.sin((s + 1) * 0.785) * 0.55 + 0.2], sh(WHITE, 0.8 + 0.3 * (s % 2)));
+      limb(P, C, [0.5, 4.4, -0.4], [0.5, 5.5, -0.4], 0.015, 0.015, METAL, 3);
+      ms = cmesh(P, C, mt); ms.position.set(-10.6, 0, -11.4); ms.rotation.y = -0.75; g.add(ms); tall(ms, mt);
+      o = put(new THREE.SphereGeometry(0.07, 6, 4), new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 1 }), -10.6 + 0.64, 5.55, -11.4 + 0.05); pulses.push({ m: o.material, b: 0.5, a: 0.5, s: 2.6, ph: 0, d: g });
+    })();
+    (function () {                                     // the rover, its dish still turning
+      var P = [], C = [], mt = lam(), ms, D = [], DC = [], dm, s;
+      box(P, C, 0, 0.5, 0, 2.3, 0.1, 1.2, METAL); box(P, C, -0.2, 0.62, 0, 0.9, 0.14, 1.0, [0.5, 0.5, 0.5]); box(P, C, -0.55, 0.9, 0.3, 0.1, 0.5, 0.4, WHITE); box(P, C, -0.55, 0.9, -0.3, 0.1, 0.5, 0.4, WHITE); box(P, C, 0.75, 0.75, 0, 0.5, 0.4, 0.7, FOIL); box(P, C, 0.35, 0.95, 0, 0.06, 0.5, 0.06, METAL); box(P, C, 0.35, 1.2, 0, 0.1, 0.06, 0.4, BLACKC);
+      [[-0.85, -0.72], [-0.85, 0.72], [0.85, -0.72], [0.85, 0.72]].forEach(function (w) { limb(P, C, [w[0], 0.34, w[1] - 0.12], [w[0], 0.34, w[1] + 0.12], 0.34, 0.34, [0.26, 0.26, 0.27], 9); limb(P, C, [w[0], 0.34, w[1] - 0.13], [w[0], 0.34, w[1] + 0.13], 0.1, 0.1, FOIL, 6); box(P, C, w[0], 0.34, w[1], 0.62, 0.05, 0.05, METAL); box(P, C, w[0], 0.34, w[1], 0.05, 0.62, 0.05, METAL); box(P, C, w[0], 0.72, w[1], 0.8, 0.03, 0.3, FOIL); });
+      limb(P, C, [1.0, 0.55, 0.4], [1.0, 2.1, 0.4], 0.025, 0.02, METAL, 4); box(P, C, -1.0, 0.8, 0, 0.4, 0.3, 0.8, [0.5, 0.5, 0.5]);
+      ms = cmesh(P, C, mt); ms.position.set(11.4, 0, 9.6); ms.rotation.y = 2.5; g.add(ms); tall(ms, mt);
+      for (s = 0; s < 10; s++) tri3(D, DC, [0, 0, 0], [Math.cos(s * 0.6283) * 0.5, 0.2, Math.sin(s * 0.6283) * 0.5], [Math.cos((s + 1) * 0.6283) * 0.5, 0.2, Math.sin((s + 1) * 0.6283) * 0.5], sh(FOIL, 0.8 + 0.3 * (s % 2)));
+      limb(D, DC, [0, 0, 0], [0, 0.34, 0], 0.012, 0.012, METAL, 3);
+      dm = cmesh(D, DC); dm.position.set(11.4 + 1.0 * Math.cos(2.5) + 0.4 * Math.sin(2.5), 2.1, 9.6 - 1.0 * Math.sin(2.5) + 0.4 * Math.cos(2.5)); dm.rotation.z = 0.6; g.add(dm);
+      ticks.push({ d: g, fn: function (t) { dm.rotation.y = t * 0.35; } });
+    })();
+    m = [[], []]; banner(m[0], m[1], 0); place(PP, PC, m[0], m[1], -7.2, 0, -8.6, 0.5, 1); m = [[], []]; banner(m[0], m[1], 1); place(PP, PC, m[0], m[1], 9.6, 0, 11.6, -2.3, 1);
+    m = [[], []]; astro(m[0], m[1], 1); place(PP, PC, m[0], m[1], -7.9, 0, -9.3, -0.9, 1.05); m = [[], []]; astro(m[0], m[1], 0); place(PP, PC, m[0], m[1], 8.3, 0, 3.4, Math.atan2(3.4, -8.3), 1.05);
+    c = spot(9, 13, 1.4);                              // a small station of instruments: panels to the sun, a box, a mirror for the light from home
+    box(PP, PC, c.x, 0.22, c.z, 0.5, 0.36, 0.5, FOIL); limb(PP, PC, [c.x, 0.4, c.z], [c.x, 0.95, c.z], 0.02, 0.02, METAL, 4);
+    [-1, 1].forEach(function (sd) { quad(PP, PC, [c.x + sd * 0.25, 0.5, c.z - 0.3], [c.x + sd * 1.1, 0.82, c.z - 0.3], [c.x + sd * 1.1, 0.82, c.z + 0.3], [c.x + sd * 0.25, 0.5, c.z + 0.3], PANEL); });
+    box(PP, PC, c.x + 0.9, 0.12, c.z + 0.9, 0.46, 0.06, 0.46, WHITE); quad(PP, PC, [c.x + 0.7, 0.16, c.z + 0.7], [c.x + 1.1, 0.16, c.z + 0.7], [c.x + 1.1, 0.3, c.z + 1.1], [c.x + 0.7, 0.3, c.z + 1.1], [0.5, 0.56, 0.62]);
+    limb(PP, PC, [c.x - 0.8, 0, c.z + 0.6], [c.x - 0.8, 1.3, c.z + 0.6], 0.015, 0.015, METAL, 3); box(PP, PC, c.x - 0.8, 1.32, c.z + 0.6, 0.14, 0.1, 0.1, FOIL);
+    // somebody else is watching the game, from behind a rock
+    crag(PP, PC, -12.6, 9.2, 0.95, 0.72, 7, 2, 0.16, 0.5, 0, 0, 0.7, ROCKC);
+    (function () {
+      var P = [], C = [], GR = [0.16, 0.5, 0.16];
+      crag(P, C, 0, 0, 0.2, 0.34, 7, 2, 0.05, 0.13, 0, 0, 0.6, GR); [-1, 1].forEach(function (sd) { quad(P, C, [0.165, 0.14, sd * 0.03], [0.15, 0.25, sd * 0.05], [0.12, 0.23, sd * 0.15], [0.14, 0.12, sd * 0.11], BLACKC); limb(P, C, [0, 0.33, sd * 0.07], [0.02, 0.5, sd * 0.13], 0.012, 0.01, GR, 3); box(P, C, 0.02, 0.52, sd * 0.13, 0.045, 0.045, 0.045, GR); for (var f = 0; f < 3; f++) box(P, C, 0.3, 0.11, sd * (0.26 + f * 0.06), 0.1, 0.035, 0.04, GR); });
+      place(PP, PC, P, C, -12.6 - 0.52 * (12.6 / 15.6), 0.62, 9.2 + 0.52 * (9.2 / 15.6), Math.atan2(9.2, 12.6), 1);
+    })();
+
+    // craters everywhere, large and small, and loose rock
+    for (i = 0; i < 30; i++) { k = i < 5 ? 1.6 + rnd() * 1.3 : i < 14 ? 0.8 + rnd() * 0.7 : 0.3 + rnd() * 0.4; c = spot(i < 5 ? 10 : 6.6, i < 5 ? 19 : 17, k * 1.5); crater(c.x, c.z, k, i % 4 === 0); }
+    for (i = 0; i < 26; i++) { k = rnd() * 6.283; c = 21 + rnd() * 44; n = 1.5 + rnd() * rnd() * 9; if (gap(Math.cos(k) * c, Math.sin(k) * c) < n * 1.5 || (Math.abs(Math.cos(k) * c + 27) < 13 && Math.abs(Math.sin(k) * c + 46) < 11)) continue; used.push([Math.cos(k) * c, Math.sin(k) * c, n * 1.45]); crater(Math.cos(k) * c, Math.sin(k) * c, n, i % 3 === 0); }
+    for (i = 0; i < 90; i++) { k = rnd() * 6.283; c = 6.2 + rnd() * rnd() * 34; n = [Math.cos(k) * c, Math.sin(k) * c]; if (off(n[0], n[1]) || gap(n[0], n[1]) < 0.15) continue; o = 0.07 + rnd() * rnd() * 0.42; crag(PP, PC, n[0], n[1], o, o * (0.6 + rnd() * 0.6), 5 + Math.floor(rnd() * 2), 2, 0.22, o * 0.4, 0, 0, 0.7, ROCKC); }
+    for (i = 0; i < 6; i++) { c = spot(10, 20, 1.3); o = 0.7 + rnd() * 0.6; crag(PP, PC, c.x, c.z, o, o * (0.7 + rnd() * 0.4), 7, 2, 0.2, o * 0.45, 0, 0, 0.7, ROCKC); crag(PP, PC, c.x + o * 1.1, c.z + 0.3, o * 0.4, o * 0.3, 5, 2, 0.2, o * 0.15, 0, 0, 0.7, ROCKC); }
+    o = cmesh(GP, GC); o.receiveShadow = true; g.add(o); g.add(cmesh(PP, PC));
+
+    // far off: the hills round the plain, and the base under its domes, lit, with a ship standing ready
+    (function () {
+      var P = [], C = [], BP = [], BC = [], s, a, r, hh, V = new THREE.Group(), lit = new THREE.MeshBasicMaterial({ color: 0xffd27a, fog: false, side: THREE.DoubleSide }), W = [], red;
+      for (s = 0; s < 30; s++) { a = s / 30 * 6.283 + rnd() * 0.1; r = 64 + rnd() * 8; hh = 4 + rnd() * 9; if (Math.abs(Math.atan2(Math.sin(a + 1.72), Math.cos(a + 1.72))) < 0.75) hh *= 0.4; crag(P, C, Math.cos(a) * r, Math.sin(a) * r, 10 + rnd() * 7, hh, 7, 3, 0.16, 2.5, (rnd() - 0.5) * 4, (rnd() - 0.5) * 4, 1.1, [REG[0] * 1.05, REG[1] * 1.05, REG[2] * 1.04]); if (s % 2) crag(P, C, Math.cos(a + 0.1) * (r + 13), Math.sin(a + 0.1) * (r + 13), 14 + rnd() * 6, hh * 1.5 + 3, 7, 3, 0.16, 3, 0, 0, 1.1, [REG[0] * 0.9, REG[1] * 0.9, REG[2] * 0.9]); }
+      g.add(cmesh(P, C, lam(true)));
+      V.position.set(-27, 0, -46); V.rotation.y = Math.atan2(27, 46);
+      dome(BP, BC, 0, 0, 0, 5, WHITE, 0.8); dome(BP, BC, -7.5, 0, 1.5, 3.2, WHITE, 0.85); dome(BP, BC, 7, 0, 2, 3.6, WHITE, 0.8); dome(BP, BC, 3.5, 0, -6, 2.6, WHITE, 0.9);
+      limb(BP, BC, [-4.6, 0.8, 0.9], [-5.2, 0.8, 1.1], 0.7, 0.7, METAL, 8); limb(BP, BC, [4.6, 0.8, 1.2], [4.9, 0.8, 1.3], 0.7, 0.7, METAL, 8); limb(BP, BC, [1.8, 0.7, -3.2], [2.4, 0.7, -4.2], 0.6, 0.6, METAL, 8);
+      for (s = 0; s < 5; s++) { quad(BP, BC, [-14 + s * 1.5, 0.5, 5], [-12.8 + s * 1.5, 0.5, 5], [-12.8 + s * 1.5, 1.6, 6.2], [-14 + s * 1.5, 1.6, 6.2], PANEL); limb(BP, BC, [-13.4 + s * 1.5, 0, 5.8], [-13.4 + s * 1.5, 1.1, 5.8], 0.05, 0.05, METAL, 4); }
+      limb(BP, BC, [11.5, 0, -2], [11.5, 6.5, -2], 0.12, 0.08, METAL, 5); for (s = 0; s < 10; s++) tri3(BP, BC, [11.5, 6.5, -2], [11.5 + Math.cos(s * 0.6283) * 2 , 7.4 + Math.sin(s * 0.6283) * 0.8, -2 + 1.0 + Math.sin(s * 0.6283) * 1.6], [11.5 + Math.cos((s + 1) * 0.6283) * 2, 7.4 + Math.sin((s + 1) * 0.6283) * 0.8, -2 + 1.0 + Math.sin((s + 1) * 0.6283) * 1.6], sh(WHITE, 0.8 + 0.3 * (s % 2)));
+      limb(BP, BC, [-15, 0, -5], [-15, 0.3, -5], 3.2, 3.2, [0.3, 0.3, 0.3], 10); disc(BP, BC, -15, 0.3, -5, 3.2, 10, [0.3, 0.3, 0.3]);      // the pad, and the ship on it
+      limb(BP, BC, [-15, 1.4, -5], [-15, 9.5, -5], 1.0, 1.0, WHITE, 8); limb(BP, BC, [-15, 9.5, -5], [-15, 12.2, -5], 1.0, 0.08, [0.5, 0.08, 0.08], 8); limb(BP, BC, [-15, 0.5, -5], [-15, 1.4, -5], 0.75, 0.5, BLACKC, 8); limb(BP, BC, [-15, 5.2, -5], [-15, 5.8, -5], 1.02, 1.02, [0.5, 0.08, 0.08], 8);
+      for (s = 0; s < 4; s++) { a = s * 1.5708 + 0.4; tri3(BP, BC, [-15 + Math.cos(a) * 1.0, 3.6, -5 + Math.sin(a) * 1.0], [-15 + Math.cos(a) * 2.2, 0.4, -5 + Math.sin(a) * 2.2], [-15 + Math.cos(a) * 1.0, 1.4, -5 + Math.sin(a) * 1.0], [0.5, 0.08, 0.08]); }
+      limb(BP, BC, [-11.6, 0, -5], [-11.6, 8, -5], 0.18, 0.18, METAL, 4); limb(BP, BC, [-11.6, 7.2, -5], [-14, 7.2, -5], 0.1, 0.1, METAL, 4);
+      V.add(cmesh(BP, BC, lam(true)));
+      [[0, 1.4, 4.75, 1.2], [-1.8, 1.2, 4.45, 0.9], [1.8, 1.2, 4.45, 0.9], [-7.5, 1.0, 4.55, 0.8], [7, 1.1, 5.4, 0.9], [8.3, 1.1, 5.2, 0.6], [3.5, 0.9, -3.55, 0.7]].forEach(function (q) { W.push(q[0] - q[3] / 2, q[1], q[2], q[0] + q[3] / 2, q[1], q[2], q[0] + q[3] / 2, q[1] + 0.55, q[2] - 0.12, q[0] - q[3] / 2, q[1], q[2], q[0] + q[3] / 2, q[1] + 0.55, q[2] - 0.12, q[0] - q[3] / 2, q[1] + 0.55, q[2] - 0.12); });
+      a = new THREE.BufferGeometry(); a.setAttribute('position', new THREE.Float32BufferAttribute(W, 3)); V.add(new THREE.Mesh(a, lit));
+      red = new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false, transparent: true, opacity: 1 }); pulses.push({ m: red, b: 0.5, a: 0.5, s: 1.9, ph: 1, d: g });
+      [[11.5, 8.4, -1], [-11.6, 8.2, -5], [0, 4.2, 0], [-15, 12.4, -5]].forEach(function (q) { put(new THREE.SphereGeometry(0.22, 6, 4), red, q[0], q[1], q[2], V); });
+      g.add(V);
+    })();
+    // the sky: no air, so the stars do not tremble; the river of them across it; the sun, hard and white; the Earth, three-quarters lit; something in orbit going over
+    (function () {
+      var A = [], B2 = [], s, a, e, u, P = [], C = [], q, r, lat0, lat1, lon0, lon1, v, cl, lit, nrm, E = [0.22, 0.25, -0.94], R = 10, ED = 120, el, T, pt, hx, om;
+      for (s = 0; s < 520; s++) { a = rnd() * 6.283; e = Math.asin(0.03 + rnd() * 0.97); (s % 3 ? B2 : A).push(Math.cos(a) * Math.cos(e) * 175, Math.sin(e) * 175, Math.sin(a) * Math.cos(e) * 175); }
+      for (s = 0; s < 520; s++) { a = rnd() * 6.283; u = (rnd() + rnd() + rnd() - 1.5) * 0.22; e = [Math.cos(a), Math.sin(a) * 0.62 + u * 0.78, Math.sin(a) * 0.78 - u * 0.62]; if (e[1] < 0.03) continue; B2.push(e[0] * 176, e[1] * 176, e[2] * 176); }
+      q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(A, 3)); g.add(new THREE.Points(q, new THREE.PointsMaterial({ color: 0xffffff, size: 0.95, fog: false })));
+      q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(B2, 3)); g.add(new THREE.Points(q, new THREE.PointsMaterial({ color: 0xc8d2ff, size: 0.5, fog: false, transparent: true, opacity: 0.8 })));
+      el = Math.sqrt(E[0] * E[0] + E[1] * E[1] + E[2] * E[2]); E = [E[0] / el, E[1] / el, E[2] / el];
+      for (q = 0; q < 12; q++) for (r = 0; r < 20; r++) {      // the Earth: sea, land, cloud and ice, each face lit by where the sun stands
+        lat0 = -1.5708 + q / 12 * 3.1416; lat1 = lat0 + 3.1416 / 12; lon0 = r / 20 * 6.283; lon1 = lon0 + 6.283 / 20;
+        pt = function (la, lo) { return [Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo)]; };
+        nrm = pt((lat0 + lat1) / 2, (lon0 + lon1) / 2); v = Math.sin(nrm[0] * 3.1 + 1.3) * Math.cos(nrm[2] * 2.7 + nrm[1] * 2.2) + 0.45 * Math.sin(nrm[1] * 5 + nrm[0] * 4.3);
+        cl = Math.abs(nrm[1]) > 0.86 ? [0.8, 0.84, 0.88] : v > 0.38 ? (Math.abs(nrm[1]) < 0.3 && v > 0.62 ? [0.42, 0.34, 0.16] : [0.1, 0.3, 0.1]) : [0.03, 0.12, 0.42];
+        if (Math.sin(nrm[0] * 6.1 + nrm[1] * 7.7 + 2) * Math.cos(nrm[2] * 5.3 - nrm[1] * 3.1) > 0.42) cl = [0.75, 0.78, 0.8];
+        lit = Math.max(0.03, nrm[0] * SUN[0] + nrm[1] * SUN[1] + nrm[2] * SUN[2]); lit = Math.pow(lit, 0.75); cl = [cl[0] * lit, cl[1] * lit, cl[2] * lit];
+        T = [pt(lat0, lon0), pt(lat0, lon1), pt(lat1, lon1), pt(lat1, lon0)].map(function (p3) { return [E[0] * ED + p3[0] * R, E[1] * ED + p3[1] * R, E[2] * ED + p3[2] * R]; });
+        quad(P, C, T[0], T[1], T[2], T[3], cl);
+      }
+      g.add(cmesh(P, C, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })));
+      P = []; C = []; u = [-E[2], 0, E[0]]; el = Math.sqrt(u[0] * u[0] + u[2] * u[2]); u = [u[0] / el, 0, u[2] / el]; v = [E[1] * u[2] - E[2] * u[1], E[2] * u[0] - E[0] * u[2], E[0] * u[1] - E[1] * u[0]];
+      hx = function (an, rr, kk, cc) { P.push(E[0] * (ED + 3) + (u[0] * Math.cos(an) + v[0] * Math.sin(an)) * rr, E[1] * (ED + 3) + (u[1] * Math.cos(an) + v[1] * Math.sin(an)) * rr, E[2] * (ED + 3) + (u[2] * Math.cos(an) + v[2] * Math.sin(an)) * rr); C.push(cc[0] * kk, cc[1] * kk, cc[2] * kk); };
+      for (s = 0; s < 28; s++) { a = s / 28 * 6.283; e = (s + 1) / 28 * 6.283; cl = [0.05, 0.16, 0.5]; hx(a, R * 0.96, 1, cl); hx(e, R * 0.96, 1, cl); hx(e, R * 1.3, 0, cl); hx(a, R * 0.96, 1, cl); hx(e, R * 1.3, 0, cl); hx(a, R * 1.3, 0, cl); }
+      g.add(new THREE.Mesh((function () { var ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return ge; })(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })));
+      P = []; C = []; u = [-SUN[2], 0, SUN[0]]; el = Math.sqrt(u[0] * u[0] + u[2] * u[2]); u = [u[0] / el, 0, u[2] / el]; v = [SUN[1] * u[2] - SUN[2] * u[1], SUN[2] * u[0] - SUN[0] * u[2], SUN[0] * u[1] - SUN[1] * u[0]];
+      hx = function (an, rr, kk, cc, dd) { P.push(SUN[0] * (dd || 150) + (u[0] * Math.cos(an) + v[0] * Math.sin(an)) * rr, SUN[1] * (dd || 150) + (u[1] * Math.cos(an) + v[1] * Math.sin(an)) * rr, SUN[2] * (dd || 150) + (u[2] * Math.cos(an) + v[2] * Math.sin(an)) * rr); C.push(cc[0] * kk, cc[1] * kk, cc[2] * kk); };
+      for (s = 0; s < 24; s++) { a = s / 24 * 6.283; e = (s + 1) / 24 * 6.283; cl = [1, 0.95, 0.8]; hx(0, 0, 1, cl); hx(a, 5, 1, cl); hx(e, 5, 1, cl); hx(a, 5, 0.3, cl, 151); hx(e, 5, 0.3, cl, 151); hx(e, 22, 0, cl, 151); hx(a, 5, 0.3, cl, 151); hx(e, 22, 0, cl, 151); hx(a, 22, 0, cl, 151); }
+      for (s = 0; s < 8; s++) { a = s * 0.785 + 0.2; cl = [1, 0.95, 0.8]; hx(a - 0.03, 5, 0.5, cl, 150.5); hx(a + 0.03, 5, 0.5, cl, 150.5); hx(a, s % 2 ? 46 : 30, 0, cl, 150.5); }
+      g.add(new THREE.Mesh((function () { var ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); ge.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return ge; })(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })));
+      om = put(new THREE.SphereGeometry(0.5, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), 0, 100, 0);
+      ticks.push({ d: g, fn: function (t) { var w = t * 0.045; om.position.set(Math.cos(w) * 120, 70 + 40 * Math.sin(w), -Math.sin(w) * 95 + 20); om.visible = om.position.y > 38; } });
+    })();
+    board.add(g);
+    return g;
+  }
   function decorTick(dt) {
     if (THEME === 'classic') return;
     decorT += dt;
@@ -22274,10 +22465,10 @@
   function setTheme(name) {
     THEME = THEMES.indexOf(name) >= 0 ? name : 'classic';
     var k;
-    if (THEME !== 'classic' && !decors[THEME]) { try { decors[THEME] = (THEME === 'nature' ? buildNature : THEME === 'volcanic' ? buildVolcano : THEME === 'palace' ? buildPalace : buildBattle)(); } catch (e) { THEME = 'classic'; } }
+    if (THEME !== 'classic' && !decors[THEME]) { try { decors[THEME] = (THEME === 'nature' ? buildNature : THEME === 'volcanic' ? buildVolcano : THEME === 'palace' ? buildPalace : THEME === 'moon' ? buildMoon : buildBattle)(); } catch (e) { THEME = 'classic'; } }
     for (k in decors) decors[k].visible = k === THEME;
-    k = THEME === 'volcanic' ? [VBG, 0x0d0302, 24, 66, 0xcbbab0, 0x5e2108, 0.6] : THEME === 'nature' ? [NBG, 0x03060b, 26, 70, 0xb4c6ff, 0x17260f, 0.6] : THEME === 'battlefield' ? [BBG, 0x0c0806, 26, 68, 0xc9bcae, 0x2a1a10, 0.58] : THEME === 'palace' ? [PBG, 0x050302, 40, 110, 0xd9c6ae, 0x33200f, 0.6] : [0x0b0a10, 0x0b0a10, 30, 70, 0xbfc6ff, 0x1a1208, 0.55];
-    scene.background.setHex(k[0]); scene.fog.color.setHex(k[1]); scene.fog.near = k[2]; scene.fog.far = k[3]; hemi.color.setHex(k[4]); hemi.groundColor.setHex(k[5]); hemi.intensity = k[6];      // (each place has its own sky, haze, and light coming up off the ground)
+    k = THEME === 'volcanic' ? [VBG, 0x0d0302, 24, 66, 0xcbbab0, 0x5e2108, 0.6] : THEME === 'nature' ? [NBG, 0x03060b, 26, 70, 0xb4c6ff, 0x17260f, 0.6] : THEME === 'battlefield' ? [BBG, 0x0c0806, 26, 68, 0xc9bcae, 0x2a1a10, 0.58] : THEME === 'palace' ? [PBG, 0x050302, 40, 110, 0xd9c6ae, 0x33200f, 0.6] : THEME === 'moon' ? [0x000000, 0x000000, 80, 260, 0x6f7fa8, 0x5a5852, 0.5, 0xffffff, 1.22] : [0x0b0a10, 0x0b0a10, 30, 70, 0xbfc6ff, 0x1a1208, 0.55];
+    scene.background.setHex(k[0]); scene.fog.color.setHex(k[1]); scene.fog.near = k[2]; scene.fog.far = k[3]; hemi.color.setHex(k[4]); hemi.groundColor.setHex(k[5]); hemi.intensity = k[6]; key.color.setHex(k[7] || 0xfff1d6); key.intensity = k[8] || 1.15;      // (each place has its own sky, haze, and light coming up off the ground)
     try { localStorage.setItem('fc_theme', THEME); } catch (e) {}
     document.getElementById('hTheme').textContent = 'Board: ' + THEME.charAt(0).toUpperCase() + THEME.slice(1);
   }
