@@ -123,10 +123,12 @@
   .pr-g { font-size: 36px; line-height: 1; } .pr-w .pr-g { color: #f1ead9; } .pr-b .pr-g { color: #8d86a0; }
   .pr-n { font-size: 12px; opacity: .85; }
   .pr-x { min-height: 36px; padding: 6px 16px; font-size: 13px; border-color: transparent; background: transparent; opacity: .75; }
-  #acct { position: fixed; inset: 0; z-index: 8; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-sizing: border-box;
+  #acct, #shop { position: fixed; inset: 0; z-index: 8; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-sizing: border-box;
     background: #0d0b12; padding: calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom)); }
-  #acct.open { display: block; }
-  body.cine #acct { display: none; }
+  #acct.open, #shop.open { display: block; }
+  body.cine #acct, body.cine #shop { display: none; }
+  #shop .ac-pill { width: auto; padding: 4px 10px; }
+  #shop .ac-dim { white-space: normal; }
   .ac-wrap { max-width: 460px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
   .ac-top { display: flex; align-items: center; justify-content: space-between; }
   .ac-back, .ac-spacer { width: 84px; flex: none; box-sizing: border-box; }
@@ -236,6 +238,7 @@
   .hbtn { font-size: 17px; padding: 14px 18px; border-radius: 14px; }
   .hsmall { font-size: 13px; opacity: .75; align-self: center; min-height: 36px; padding: 6px 14px; margin-top: 6px; }
   #homeNote { font-size: 12px; opacity: .6; min-height: 16px; }
+  .hshop { border-color: #d8b36a; color: #d8b36a; opacity: 1; }
   #hArmies { display: flex; gap: 8px; justify-content: center; }
   body.home #bar, body.home #hint, body.home #top { opacity: 0; pointer-events: none; }
   body.cine #home { display: none !important; }
@@ -262,6 +265,7 @@
 <div id="vs"></div>
 <div id="fate"></div>
 <div id="acct"></div>
+<div id="shop"></div>
 <div id="mate"></div>
 <div id="res"></div>
 <div id="promo"></div>
@@ -271,6 +275,7 @@
   <button id="hLocal" class="hbtn">Play local</button>
   <button id="hOnline" class="hbtn">Play online</button>
   <button id="hLogin" class="hbtn">Log in</button>
+  <button id="hShop" class="hsmall hshop">Shop</button>
   <button id="hSand" class="hsmall">Sandbox · test finishers</button>
   <button id="hTheme" class="hsmall">Board: Classic</button>
   <div id="hArmies"><button id="hArmyW" class="hsmall">White: Classic</button><button id="hArmyB" class="hsmall">Black: Classic</button></div>
@@ -36484,6 +36489,11 @@
       panel.appendChild(b);
       return b;
     }
+    function greekRow(label, onTap) {      // (a row that puts the Greek army on the board: locked until it is owned)
+      var b = row(label, function () { if (shopGate('army_greek')) { panel.classList.remove('open'); return; } onTap(); });
+      b.shopLabel = label; (panel.shopRows = panel.shopRows || []).push(b);
+      return b;
+    }
     var sideBtn = row('Attacker: White', function () {
       testSide = other(testSide);
       sideBtn.textContent = 'Attacker: ' + (testSide === 'white' ? 'White' : 'Black');
@@ -36499,7 +36509,7 @@
     Object.keys(ARMY_EXEC).forEach(function (k4) {      // the other armies' finishers: 'gpgp' is a Greek pawn taking a Greek pawn
       var AN = { c: 'classic', g: 'greek' }, NM = { c: PIECE_NAMES, g: { p: 'Hoplite', n: 'Centaur', b: 'Harpy', r: 'Cyclops', q: 'Medusa', k: 'Zeus' } };
       ARMY_EXEC[k4].forEach(function (fn) {
-        row((k4[0] === k4[2] ? ARMIES[AN[k4[0]]].name : ARMIES[AN[k4[0]]].name + ' v ' + ARMIES[AN[k4[2]]].name) + ' · ' + NM[k4[0]][k4[1]] + ' takes ' + NM[k4[2]][k4[3]] + ' · ' + (fn.title || 'Finisher'), function () {
+        (k4[0] === 'g' || k4[2] === 'g' ? greekRow : row)((k4[0] === k4[2] ? ARMIES[AN[k4[0]]].name : ARMIES[AN[k4[0]]].name + ' v ' + ARMIES[AN[k4[2]]].name) + ' · ' + NM[k4[0]][k4[1]] + ' takes ' + NM[k4[2]][k4[3]] + ' · ' + (fn.title || 'Finisher'), function () {
           var arm = {}; arm[testSide] = AN[k4[0]]; arm[other(testSide)] = AN[k4[2]];
           panel.classList.remove('open');
           testFinisher(k4[1] + k4[3], fn, arm);
@@ -36524,10 +36534,10 @@
     row('Checkmate · The Guillotine', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startGallows(other(testSide), true); });
     row('Checkmate · The Stake', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startStake(other(testSide)); });
     row('Checkmate · The Archers', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startStake(other(testSide), false, true); });
-    row('Greek · Checkmate · The Archers (centaurs)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startStake(other(testSide), false, true); });
-    row('Greek · Mercy · Stay of Execution (centaur archers)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startStake(other(testSide), true, true); });
-    row('Greek · Checkmate · Olympus', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startOlympus(other(testSide)); });
-    row('Greek v Classic · Checkmate · Olympus', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = testSide === 'white' ? { white: 'greek', black: 'classic' } : { white: 'classic', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startOlympus(other(testSide)); });
+    greekRow('Greek · Checkmate · The Archers (centaurs)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startStake(other(testSide), false, true); });
+    greekRow('Greek · Mercy · Stay of Execution (centaur archers)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startStake(other(testSide), true, true); });
+    greekRow('Greek · Checkmate · Olympus', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startOlympus(other(testSide)); });
+    greekRow('Greek v Classic · Checkmate · Olympus', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = testSide === 'white' ? { white: 'greek', black: 'classic' } : { white: 'classic', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startOlympus(other(testSide)); });
     row('Greek · Mercy · Taken Up (Olympus)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startOlympus(other(testSide), true); });
     row('Greek v Classic · Mercy · Taken Up (Olympus)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = testSide === 'white' ? { white: 'greek', black: 'classic' } : { white: 'classic', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startOlympus(other(testSide), true); });
     row('Checkmate · The Four Horses', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startHorses(other(testSide)); });
@@ -36792,9 +36802,9 @@
       got(res);
     });
   }
-  function netSigned(user) { netUser = user; netMsg = ''; netName = netName || 'player'; netMe(netAuto); }
+  function netSigned(user) { netUser = user; netMsg = ''; netName = netName || 'player'; netMe(netAuto); shopLoad(shopArrive); }
   function netAuto() { var m = /[?&]g=([A-Za-z0-9]+)/.exec(location.search); if (m && !NET && !netTried) { netTried = true; netJoin(m[1]); } }
-  function netOut() { if (netBusy()) return; netStopFind(); netLeave(); sb.auth.signOut().then(function () { netUser = null; netName = ''; netAvatar = ''; netLast = ''; netView = 'main'; acctOn = false; acctEl.className = ''; acctHist = acctFriends = acctRank = null; netPanel(); homeRefresh(); }); }
+  function netOut() { if (netBusy()) return; netStopFind(); netLeave(); sb.auth.signOut().then(function () { netUser = null; netName = ''; netAvatar = ''; netLast = ''; netView = 'main'; acctOn = false; acctEl.className = ''; acctHist = acctFriends = acctRank = null; netPanel(); homeRefresh(); shopOut(); }); }
   function netCreate() {
     var code = '', A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', i;
     if (netBusy()) return;
@@ -37038,6 +37048,159 @@
     });
   }
   // ---------- end of the account page ----------
+
+  // ---------- The shop: the Greek army and four of the stages are bought once and kept on the account ----------
+  // What a player owns is read from their account after they log in. Buying goes out to Stripe's own payment page and comes back here; the server writes the purchase down.
+  // The locks are only on where there is a server to buy from: a copy of the page with no server behind it has everything open.
+  var SHOP_ON = !!(SUPABASE_URL && SUPABASE_KEY);
+  var SHOP = [
+    { id: 'army_greek', name: 'Greek army', price: '$4.99', note: 'Hoplites, centaurs, harpies, cyclopes, Medusa and Zeus, with finishers of their own. For local games.' },
+    { id: 'stage_moon', name: 'Moon', price: '$0.99', theme: 'moon' },
+    { id: 'stage_city', name: 'Cyber city', price: '$0.99', theme: 'city' },
+    { id: 'stage_sahara', name: 'Sahara', price: '$0.99', theme: 'sahara' },
+    { id: 'stage_backrooms', name: 'Backrooms', price: '$0.99', theme: 'backrooms' }
+  ];
+  var shopOwn = {}, shopKnown = !SHOP_ON, shopOn = false, shopMsg = '', shopBusy = '', shopThen = null, shopWant = '', shopTries = 0, shopFree = 'classic', shopBack = null;
+  var shopEl = document.getElementById('shop');
+  function shopItem(id) { for (var i = 0; i < SHOP.length; i++) if (SHOP[i].id === id) return SHOP[i]; return null; }
+  function shopThemeItem(t) { for (var i = 0; i < SHOP.length; i++) if (SHOP[i].theme === t) return SHOP[i]; return null; }
+  function shopHas(id) { return !SHOP_ON || !!shopOwn[id]; }
+  function shopThemeOk(t) { var it = shopThemeItem(t); return !it || shopHas(it.id); }
+  function shopArmyOk(a) { return a !== 'greek' || shopHas('army_greek'); }
+  function shopLocked(id) { return SHOP_ON && shopKnown && !shopOwn[id]; }      // (for the padlocks: none are drawn until the account has been looked at, so an owner never sees one flash up)
+  function shopLabel(it) { return it.theme ? 'The ' + it.name + ' stage' : 'The ' + it.name; }
+  function shopNote() {
+    var t = shopThemeItem(THEME);
+    if (t && shopLocked(t.id)) return shopLabel(t) + ' is locked · ' + t.price + ' in the Shop';
+    if (shopLocked('army_greek') && (ARMY.white === 'greek' || ARMY.black === 'greek')) return 'The Greek army is locked · ' + SHOP[0].price + ' in the Shop';
+    return '';
+  }
+  function themeLabel() {
+    var t = shopThemeItem(THEME);
+    document.getElementById('hTheme').textContent = 'Board: ' + THEME.charAt(0).toUpperCase() + THEME.slice(1) + (t && shopLocked(t.id) ? ' 🔒' : '');
+    if (SHOP_ON) document.getElementById('homeNote').textContent = shopNote();
+  }
+  function shopMarks() {      // every padlock on the page, brought up to date
+    var rows = document.getElementById('fin').shopRows || [], i, lk = shopLocked('army_greek');
+    themeLabel(); armyLabels();
+    for (i = 0; i < rows.length; i++) rows[i].textContent = rows[i].shopLabel + (lk ? ' 🔒' : '');
+    shopDraw();
+  }
+  function shopFreeBoard() { return shopThemeOk(shopFree) ? shopFree : 'classic'; }      // (the last board they were on that is theirs)
+  function shopEnforce() {      // away from the menu, a stage that is not owned gives way to the last one that is
+    if (!SHOP_ON || !shopKnown || MODE === 'home') return;
+    if (!shopThemeOk(THEME)) setTheme(shopFreeBoard());
+  }
+  function shopFreePicks() {      // back to things that are owned: the stage, and each side's army
+    var ch = false;
+    if (!shopThemeOk(THEME)) setTheme(shopFreeBoard());
+    ['white', 'black'].forEach(function (t) { if (!shopArmyOk(ARMY[t])) { ARMY[t] = 'classic'; ch = true; try { localStorage.setItem('fc_army_' + t, 'classic'); } catch (e) {} } });
+    if (ch) { armyLabels(); if (MODE === 'home' && !moving && !cine) { useArmy = ARMY; resetBoard(); status(); } }
+  }
+  function shopGate(id, then) {      // true when the thing is locked: the shop opens in place of what was asked for, and `then` runs if it turns out to be owned after all
+    if (shopHas(id)) return false;
+    shopOpen(id, then); return true;
+  }
+  function shopOut() { shopOwn = {}; shopKnown = true; shopTries = 0; shopMarks(); shopEnforce(); }      // (logged out, or never logged in: nothing is owned)
+  function shopLoad(then) {
+    if (!SHOP_ON || !sb || !netUser) return;
+    var uid = netUser.id;
+    sb.from('unlocks').select('item').eq('user_id', uid).then(function (res) {
+      var f;
+      if (!netUser || netUser.id !== uid) return;
+      if (res.error) {      // (the line dropped, or the server is not ready: a few more tries, then it is left for the player to ask again)
+        if (shopTries++ < 3) setTimeout(function () { shopLoad(then); }, 2000);
+        else { shopTries = 0; if (shopOn) { shopMsg = 'Your purchases could not be checked. Check your connection, then tap Restore purchases.'; shopDraw(); } }
+        return;
+      }
+      shopTries = 0; shopOwn = {};
+      (res.data || []).forEach(function (r) { if (r && r.item) shopOwn[r.item] = true; });
+      shopKnown = true;
+      if (shopThemeOk(THEME)) shopFree = THEME;
+      shopMarks(); shopEnforce();
+      if (shopOn && shopThen && shopWant && shopHas(shopWant)) { f = shopThen; shopClose(true); f(); }      // (it was owned all along: on with what they asked for)
+      if (then) then();
+    });
+  }
+  function shopOpen(want, then) {
+    if (!SHOP_ON) return;
+    shopOn = true; shopWant = want || ''; shopThen = then || null; shopMsg = ''; shopBusy = '';
+    shopEl.className = 'open'; shopDraw();
+    if (netUser) shopLoad();
+  }
+  function shopClose(keep) {
+    var gated = !!shopThen;
+    shopOn = false; shopEl.className = ''; shopThen = null; shopWant = ''; shopMsg = '';
+    if (gated && !keep) shopFreePicks();      // (they came here from a locked pick and went back without it: the menu goes back to what they own)
+  }
+  function shopBuy(it) {
+    if (shopBusy) return;
+    if (!netUser) { shopMsg = 'Log in or make an account first, so the purchase has an account to be kept on.'; return shopDraw(); }
+    shopBusy = it.id; shopMsg = 'Opening the payment page…'; shopDraw();
+    function fail(t) { shopBusy = ''; shopMsg = t || 'The payment page could not be opened. Try again in a moment.'; shopDraw(); }
+    sb.functions.invoke('shop-checkout', { body: { item: it.id, back: location.origin + location.pathname } }).then(function (res) {
+      var d = res && res.data, u = d && d.url;
+      if (d && d.owned) { shopBusy = ''; shopMsg = 'You already own this.'; shopDraw(); return shopLoad(); }
+      if (!u || !/^https:\/\/([a-z0-9-]+\.)*stripe\.com\//.test(u)) return fail(d && d.error);
+      location.href = u;
+    }, function () { fail(); });
+  }
+  function shopArrive() {      // back from the payment page
+    var b = shopBack, it = b && shopItem(b.item), n = 0;
+    shopBack = null;
+    if (!b) return;
+    shopOpen('');
+    if (!b.ok) { shopMsg = 'The purchase was cancelled. Nothing was charged.'; return shopDraw(); }
+    function look() {
+      if (!shopOn) return;
+      if (!netUser) { shopMsg = 'Log in to see your purchase.'; return shopDraw(); }
+      if (it ? shopHas(it.id) : n > 0) { shopMsg = 'Thank you! ' + (it ? shopLabel(it) + ' is unlocked.' : 'Your purchase is on your account.'); return shopDraw(); }
+      if (n++ >= 12) { shopMsg = 'Your payment went through, but the unlock has not arrived yet. Tap Restore purchases in a minute.'; return shopDraw(); }
+      shopMsg = 'Finishing your purchase…'; shopDraw();
+      setTimeout(function () { shopLoad(look); }, 1500);
+    }
+    look();
+  }
+  function shopDraw() {
+    if (!shopOn) return;
+    var keep = shopEl.scrollTop || 0, w, top, card, i, want = shopWant && shopItem(shopWant);
+    function line(it) {
+      var row = aEl(card, 'div', 'ac-row'), mid = aEl(row, 'div', 'ac-mid'), own = shopHas(it.id);
+      aEl(mid, 'div', 'ac-who', it.name);
+      aEl(mid, 'div', 'ac-dim', it.note || (own ? 'Stage · yours' : 'Stage'));
+      if (it.theme && MODE === 'home') aBtn(row, own ? 'Use' : 'Preview', 'ac-small', function () { if (moving || cine) return; shopClose(true); setTheme(it.theme); });
+      if (own) aEl(row, 'div', 'ac-pill ac-w', 'Owned');
+      else aBtn(row, shopBusy === it.id ? '…' : it.price, 'ac-small ac-go', function () { shopBuy(it); });
+    }
+    shopEl.innerHTML = '';
+    w = aEl(shopEl, 'div', 'ac-wrap');
+    top = aEl(w, 'div', 'ac-top'); aBtn(top, '‹ Back', 'ac-back', function () { shopClose(); }); aEl(top, 'div', 'ac-h', 'Shop'); aEl(top, 'div', 'ac-spacer');
+    if (want && !shopHas(want.id)) aEl(w, 'div', 'ac-msg', !shopKnown ? 'Checking your purchases…' : shopLabel(want) + ' is locked. Buy it here, or go back to play without it.');
+    if (shopMsg) aEl(w, 'div', 'ac-msg', shopMsg);
+    aEl(w, 'div', 'ac-sec', 'Army');
+    card = aEl(w, 'div', 'ac-card'); line(SHOP[0]);
+    aEl(w, 'div', 'ac-sec', 'Stages');
+    card = aEl(w, 'div', 'ac-card'); for (i = 1; i < SHOP.length; i++) line(SHOP[i]);
+    aEl(w, 'div', 'ac-note', 'Free with the game: the classic army, and the Classic, Nature, Battlefield, Volcanic and Palace boards.');
+    if (!netUser) {
+      aEl(w, 'div', 'ac-note', 'Purchases are kept on your account, so log in or make an account before you buy.');
+      aBtn(w, 'Log in or make an account', 'finrow', function () { if (moving || cine) return; shopClose(true); homeOnline(); });
+    } else aBtn(w, 'Restore purchases', 'finrow', function () { shopMsg = 'Checking…'; shopDraw(); shopLoad(function () { shopMsg = 'Your purchases are up to date.'; shopDraw(); }); });
+    aEl(w, 'div', 'ac-note', 'Each one is bought once and is yours on any device you log in on. Payment is by card, on Stripe’s own page.');
+    shopEl.scrollTop = keep;
+  }
+  function homePlay(m) {      // Play local and the Sandbox, by way of the locks
+    var t = shopThemeItem(THEME), id = t && !shopHas(t.id) ? t.id : m === 'local' && !(shopArmyOk(ARMY.white) && shopArmyOk(ARMY.black)) ? 'army_greek' : '';
+    if (id && shopGate(id, function () { homePlay(m); })) return;
+    homeStart(m);
+  }
+  (function () {      // coming back from the payment page: the address is tidied at once, and the rest waits until the account has been looked at
+    var m = SHOP_ON && typeof location !== 'undefined' && /[?&]shop=(success|cancel)(?:&item=([a-z_]+))?/.exec(location.search || '');
+    if (!m) return;
+    shopBack = { ok: m[1] === 'success', item: m[2] || '' };
+    try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])(shop|item)=[^&]*/g, '$1').replace(/([?&])&+/g, '$1').replace(/[?&]+$/, '') + location.hash); } catch (e) {}
+  })();
+  // ---------- end of the shop ----------
   // A name is drawn by how its owner treats beaten kings, once five verdicts are in: red for those who execute, pale blue for those who spare.
   function netStyle(ex, sp) {
     var n = (ex || 0) + (sp || 0), r = n ? ex / n : 0.5;
@@ -37216,6 +37379,7 @@
       if (backErr || backOk) try { history.replaceState(null, '', netBack()); } catch (e) {}
       if (s) { netSigned(s.user); if (backOk) { netNote('Email confirmed. You are logged in.'); netEl.classList.add('open'); } }
       else {
+        shopOut(); shopArrive();
         if (backErr) { netConfirm = true; netMsg = 'That link has already been used or has run out. Try logging in. If it says the email is not confirmed, tap "Send the email again".'; }
         netPanel(); if (backErr || /[?&]g=/.test(location.search)) netEl.classList.add('open');
       }
@@ -39303,7 +39467,8 @@
     k = THEME === 'volcanic' ? [VBG, 0x0d0302, 24, 66, 0xcbbab0, 0x5e2108, 0.6] : THEME === 'nature' ? [NBG, 0x03060b, 26, 70, 0xb4c6ff, 0x17260f, 0.6] : THEME === 'battlefield' ? [BBG, 0x0c0806, 26, 68, 0xc9bcae, 0x2a1a10, 0.58] : THEME === 'palace' ? [PBG, 0x050302, 40, 110, 0xd9c6ae, 0x33200f, 0.6] : THEME === 'moon' ? [0x000000, 0x000000, 80, 260, 0x6f7fa8, 0x5a5852, 0.5, 0xffffff, 1.22] : THEME === 'city' ? [CBG, 0x08020c, 26, 125, 0xc0a8e6, 0x18404e, 0.6, 0xe8e6ff, 1.1] : THEME === 'sahara' ? [0x2a1810, 0x9c3e1d, 45, 190, 0xffd2b0, 0x7a4a26, 0.62, 0xffd6a0, 1.15] : THEME === 'backrooms' ? [0x070602, 0x100c03, 22, 80, 0xfff2b0, 0x6a5a26, 0.8, 0xfff6d0, 0.75] : [0x0b0a10, 0x0b0a10, 30, 70, 0xbfc6ff, 0x1a1208, 0.55];
     scene.background.setHex(k[0]); scene.fog.color.setHex(k[1]); scene.fog.near = k[2]; scene.fog.far = k[3]; hemi.color.setHex(k[4]); hemi.groundColor.setHex(k[5]); hemi.intensity = k[6]; key.color.setHex(k[7] || 0xfff1d6); key.intensity = k[8] || 1.15;      // (each place has its own sky, haze, and light coming up off the ground)
     try { localStorage.setItem('fc_theme', THEME); } catch (e) {}
-    document.getElementById('hTheme').textContent = 'Board: ' + THEME.charAt(0).toUpperCase() + THEME.slice(1);
+    if (shopThemeOk(THEME)) shopFree = THEME;
+    themeLabel();
   }
   document.getElementById('hTheme').addEventListener('click', function () { setTheme(THEMES[(THEMES.indexOf(THEME) + 1) % THEMES.length]); });
   (function () { var t = 'classic'; try { t = localStorage.getItem('fc_theme') || 'classic'; } catch (e) {} if (t !== 'classic') setTheme(t); })();
@@ -39531,7 +39696,8 @@
     var hl = document.getElementById('hLogin'), im;
     hl.textContent = netUser ? 'Account · ' + netName : 'Log in';
     if (netUser && netAvatar) { im = document.createElement('img'); im.className = 'hava'; im.alt = ''; im.src = netAvatar; hl.insertBefore(im, hl.firstChild); }
-    document.getElementById('homeNote').textContent = on ? '' : 'Online play is on the web version of the game.';
+    document.getElementById('hShop').style.display = on ? '' : 'none';
+    document.getElementById('homeNote').textContent = on ? shopNote() : 'Online play is on the web version of the game.';
   }
   function setMode(m) {
     mateCancel(); resCancel();
@@ -39545,10 +39711,16 @@
     netBtn.style.display = m === 'online' && sb ? '' : 'none';
     document.getElementById('fin').classList.remove('open');
     if (m !== 'online') netEl.classList.remove('open');
+    shopEnforce();
     homeRefresh();
   }
   function homeStart(m) { useArmy = m === 'local' || m === 'home' ? ARMY : CLASSIC2; resetBoard(); status(); setMode(m); }      // (the chosen armies take the field in a local game; the sandbox and online games are classic against classic for now)
-  function armyLabels() { document.getElementById('hArmyW').textContent = 'White: ' + ARMIES[ARMY.white].name; document.getElementById('hArmyB').textContent = 'Black: ' + ARMIES[ARMY.black].name; }
+  function armyLabels() {
+    var lk = shopLocked('army_greek') ? ' \uD83D\uDD12' : '';
+    document.getElementById('hArmyW').textContent = 'White: ' + ARMIES[ARMY.white].name + (ARMY.white === 'greek' ? lk : '');
+    document.getElementById('hArmyB').textContent = 'Black: ' + ARMIES[ARMY.black].name + (ARMY.black === 'greek' ? lk : '');
+    if (SHOP_ON) document.getElementById('homeNote').textContent = shopNote();
+  }
   function armyNext(team) {
     if (moving || cine) return;
     ARMY[team] = ARMY_LIST[(ARMY_LIST.indexOf(ARMY[team]) + 1) % ARMY_LIST.length];
@@ -39560,8 +39732,9 @@
   document.getElementById('hArmyB').addEventListener('click', function () { armyNext('black'); });
   armyLabels();
   function homeOnline() { if (useArmy !== CLASSIC2) { useArmy = CLASSIC2; resetBoard(); status(); } setMode('online'); if (!sb) return; netView = 'main'; netMsg = ''; netPanel(); netEl.classList.add('open'); }
-  document.getElementById('hLocal').addEventListener('click', function () { homeStart('local'); });
-  document.getElementById('hSand').addEventListener('click', function () { homeStart('sandbox'); });
+  document.getElementById('hLocal').addEventListener('click', function () { homePlay('local'); });
+  document.getElementById('hSand').addEventListener('click', function () { homePlay('sandbox'); });
+  document.getElementById('hShop').addEventListener('click', function () { if (moving || cine) return; shopOpen(''); });
   document.getElementById('hOnline').addEventListener('click', homeOnline);
   document.getElementById('hLogin').addEventListener('click', function () { if (sb && netUser) acctOpen(); else homeOnline(); });
   document.getElementById('menuBtn').addEventListener('click', function () {
