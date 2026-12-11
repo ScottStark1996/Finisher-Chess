@@ -36538,8 +36538,8 @@
     greekRow('Greek · Mercy · Stay of Execution (centaur archers)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startStake(other(testSide), true, true); });
     greekRow('Greek · Checkmate · Olympus', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startOlympus(other(testSide)); });
     greekRow('Greek v Classic · Checkmate · Olympus', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = testSide === 'white' ? { white: 'greek', black: 'classic' } : { white: 'classic', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startOlympus(other(testSide)); });
-    row('Greek · Mercy · Taken Up (Olympus)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startOlympus(other(testSide), true); });
-    row('Greek v Classic · Mercy · Taken Up (Olympus)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = testSide === 'white' ? { white: 'greek', black: 'classic' } : { white: 'classic', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startOlympus(other(testSide), true); });
+    greekRow('Greek · Mercy · Taken Up (Olympus)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = { white: 'greek', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startOlympus(other(testSide), true); });
+    greekRow('Greek v Classic · Mercy · Taken Up (Olympus)', function () { if (moving || cine) return; panel.classList.remove('open'); useArmy = testSide === 'white' ? { white: 'greek', black: 'classic' } : { white: 'classic', black: 'greek' }; resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startOlympus(other(testSide), true); });
     row('Checkmate · The Four Horses', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'Checkmate — ' + (testSide === 'white' ? 'White' : 'Black') + ' wins'; startHorses(other(testSide)); });
     row('Mercy · Stay of Execution (Gallows)', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startGallows(other(testSide), false, true); });
     row('Mercy · Stay of Execution (Guillotine)', function () { if (moving || cine) return; panel.classList.remove('open'); resetBoard(); gameOver = true; sqLabel.textContent = 'The king is spared'; startGallows(other(testSide), true, true); });
@@ -36728,6 +36728,7 @@
     aEl(b, 'div', 'netmsg', (c ? c + ' · ' : '') + netEx + ' executed · ' + netSp + ' spared');
     if (netFinding) { nEl('div', 'Looking for an opponent…', 'netmsg'); nBtn('Cancel search', netStopFind); return; }
     nEl('div', 'Online games give each player 10 minutes.', 'netmsg');
+    nEl('div', 'Your armies online: ' + ARMIES[netPick('white')].name + ' as White, ' + ARMIES[netPick('black')].name + ' as Black. Change them on the menu.', 'netmsg');
     nBtn('Find a match', netFind);
     nBtn('New game with an invite link', netCreate);
     a = nIn('Game code'); nBtn('Join with a code', function () { netJoin(a.value); });
@@ -36874,8 +36875,9 @@
     acctOn = false; acctEl.className = '';                    // (a game starting closes the account page)
     if (NET && NET.chan) sb.removeChannel(NET.chan);
     if (NET && NET.me === 'black') camFlip();
-    useArmy = CLASSIC2; resetBoard(); netQueue = []; netRnd = null; netMsg = ''; netLast = ''; netFinding = null; netView = 'main'; setMode('online');
+    useArmy = netRowArmies(row); resetBoard(); netQueue = []; netRnd = null; netMsg = ''; netLast = ''; netFinding = null; netView = 'main'; setMode('online');
     NET = { id: row.id, code: row.code, me: row.white === netUser.id ? 'white' : 'black', white: row.white, black: row.black, status: row.status, result: row.result, moves: [], ply: 0, oppName: '', chan: null, reported: row.status === 'done', matched: !!row.matched, fateShown: !!row.fate, asking: false, t0: 0, anim: 0, animFor: -1, animAcc: 0, flag: '', untimed: false };
+    NET.armies = useArmy; NET.rearm = false;
     for (i = 0; i < ms.length; i++) { if (!netApply(ms[i], true)) break; NET.moves.push(ms[i]); }
     NET.ply = NET.moves.length;
     turn = other(turn); endTurn();
@@ -36887,6 +36889,40 @@
     if (NET.status === 'waiting') netEl.classList.add('open');
     if (NET.status === 'active' && !NET.moves.length) netVersus();
     if (NET.status === 'done' && NET.result && NET.result !== 'draw' && !row.fate && NET.result === NET.me) mateAfter(netAskFate);
+    netArmySend();
+  }
+  // ---------- Armies online ----------
+  // Each player brings the army they picked on the menu for the colour they were given: the White pick when White, the Black pick when Black.
+  // The pick is written onto the game before the first move (the server lets a player set only their own side, only before a move, and only an army they own),
+  // and both boards are set up from what the game says, so the two screens always show the same armies.
+  function netArmyName(a) { return a === 'greek' ? 'greek' : 'classic'; }
+  function netRowArmies(row) { return { white: netArmyName(row && row.white_army), black: netArmyName(row && row.black_army) }; }
+  function netPick(team) { return ARMY[team] === 'greek' && shopArmyOk('greek') ? 'greek' : 'classic'; }      // (a pick that is not owned counts as classic)
+  function netArmySend() {
+    var id, mine, set = {};
+    if (!NET || NET.status === 'done' || NET.moves.length) return;
+    mine = netPick(NET.me);
+    if (NET.armies[NET.me] === mine) return;
+    id = NET.id; set[NET.me + '_army'] = mine;
+    sb.from('games').update(set).eq('id', id).eq('ply', 0).select('white_army,black_army').then(function (res) {
+      if (NET && NET.id === id && !res.error && res.data && res.data[0]) netArmies(res.data[0]);
+    });
+  }
+  function netArmies(row) {      // what the game says is on the board; if that is not what stands here, the board is set again
+    var a;
+    if (!NET || !row || row.white_army === undefined) return;
+    a = netRowArmies(row);
+    if (a.white === NET.armies.white && a.black === NET.armies.black) return;
+    NET.armies = a; NET.rearm = true; netRearm();
+  }
+  function netRearm() {
+    var ms, i;
+    if (!NET || !NET.rearm || moving || cine || mateOn || gameOver) return;      // (a move that is playing is let finish first: netTick comes back to this)
+    NET.rearm = false;
+    ms = NET.moves.slice(0, NET.moves.length - netQueue.length);      // (the moves already played on this board)
+    useArmy = NET.armies; resetBoard();
+    for (i = 0; i < ms.length; i++) if (!netApply(ms[i], true)) break;
+    if (ms.length) { turn = other(turn); endTurn(); } else status();
   }
   // ---------- Account page ----------
   // One screen for the player: picture, name, record, verdicts, recent games and friends. It reads the same account the online panel uses.
@@ -36929,7 +36965,7 @@
     for (j = 0; j < d.length; j++) if (d[j]) { if (d[j].seat === 0) w = d[j].user_id; else b = d[j].user_id; if (d[j].user_id !== netUser.id) opp = d[j]; }
     if (!w || !b) return say('That game could not be found.');
     repBusy = true; say('Loading the game…');
-    sb.from('games').select('code,moves,result,created_at').eq('white', w).eq('black', b).eq('status', 'done').lte('created_at', repStamp(r.played_at)).order('created_at', { ascending: false }).limit(1).then(function (res) {
+    sb.from('games').select('*').eq('white', w).eq('black', b).eq('status', 'done').lte('created_at', repStamp(r.played_at)).order('created_at', { ascending: false }).limit(1).then(function (res) {
       var g = !res.error && res.data && res.data[0], ms = (g && g.moves) || [], i;
       repBusy = false;
       if (!acctOn || !netUser) return;                   // (the page was closed while it loaded)
@@ -36937,7 +36973,7 @@
       if (!ms.length) return say('No moves were played in that game.');
       if (NET || moving || cine) return say('Finish or leave the game you are in first.');
       acctGMsg = ''; acctClose();
-      useArmy = CLASSIC2; resetBoard();
+      useArmy = netRowArmies(g); resetBoard();
       for (i = 0; i < ms.length; i++) if (!netApply(ms[i], true)) break;
       setMode('replay');
       revHint0 = 'End of the game · Menu to leave';
@@ -37054,7 +37090,7 @@
   // The locks are only on where there is a server to buy from: a copy of the page with no server behind it has everything open.
   var SHOP_ON = !!(SUPABASE_URL && SUPABASE_KEY);
   var SHOP = [
-    { id: 'army_greek', name: 'Greek army', price: '$4.99', note: 'Hoplites, centaurs, harpies, cyclopes, Medusa and Zeus, with finishers of their own. For local games.' },
+    { id: 'army_greek', name: 'Greek army', price: '$4.99', note: 'Hoplites, centaurs, harpies, cyclopes, Medusa and Zeus, with finishers of their own. For local and online games.' },
     { id: 'stage_moon', name: 'Moon', price: '$0.99', theme: 'moon' },
     { id: 'stage_city', name: 'Cyber city', price: '$0.99', theme: 'city' },
     { id: 'stage_sahara', name: 'Sahara', price: '$0.99', theme: 'sahara' },
@@ -37231,8 +37267,9 @@
       return;
     }
     NET.fateShown = true; clearTimeout(fateTimer); fateEl.className = '';
-    var lose = other(NET.result), id = NET.id;
-    startFate(lose, [1, 0, 2, 3, 4][NET.code.charCodeAt(0) % 5], f !== 'execute');
+    var lose = other(NET.result), id = NET.id, kind = [1, 0, 2, 3, 4][NET.code.charCodeAt(0) % 5], wk = firstOf('k', NET.result);
+    if (useArmy[NET.result] === 'greek' && wk && wk.userData.army === 'greek' && NET.code.charCodeAt(1) % 3 === 0) kind = 5;
+    startFate(lose, kind, f !== 'execute');
     if (f !== 'execute') sqLabel.textContent = NET.result === NET.me ? 'You spared the king' : 'Your king was spared';
     afterScene = function () { if (NET && NET.id === id) fateWord(f, lose, function () { if (NET && NET.id === id) netResult(f); }); };      // (then the word, then the result)
     setTimeout(netRefresh, 1500);
@@ -37302,6 +37339,7 @@
   }
   function netRow(row) {
     if (!NET || !row || row.id !== NET.id) return;
+    netArmies(row);
     var ms = row.moves || [], was = NET.status, mv, th = netThinker(), tl = NET.status === 'active' && netTimed() ? netClock(th) : 1e9;
     if (!NET.moves.length && !ms.length && row.status === 'active') NET.t0 = netStamp(row.updated_at) + NET_T0;
     NET.black = row.black; if (NET.status !== 'done') { NET.status = row.status; NET.result = row.result; }
@@ -37360,10 +37398,11 @@
     if (!NET || netBusy()) return;
     if (NET.chan) sb.removeChannel(NET.chan);
     if (NET.me === 'black') camFlip();
-    NET = null; netQueue = []; netRnd = null; netMsg = ''; resetBoard(); status(); netPanel();
+    NET = null; netQueue = []; netRnd = null; netMsg = ''; useArmy = CLASSIC2; resetBoard(); status(); netPanel();
   }
   function netTick() {
     netClockTick();
+    if (NET && NET.rearm) netRearm();
     if (!NET || moving || cine || gameOver || !netQueue.length) return;
     if (!netApply(netQueue.shift(), false)) { netQueue = []; netNote('The two boards disagree. Reload the page to catch up.'); }
   }
@@ -39697,6 +39736,7 @@
     hl.textContent = netUser ? 'Account · ' + netName : 'Log in';
     if (netUser && netAvatar) { im = document.createElement('img'); im.className = 'hava'; im.alt = ''; im.src = netAvatar; hl.insertBefore(im, hl.firstChild); }
     document.getElementById('hShop').style.display = on ? '' : 'none';
+    document.getElementById('hSand').style.display = on ? 'none' : '';      // (the finisher tester is not part of the online version)
     document.getElementById('homeNote').textContent = on ? shopNote() : 'Online play is on the web version of the game.';
   }
   function setMode(m) {
@@ -39714,7 +39754,7 @@
     shopEnforce();
     homeRefresh();
   }
-  function homeStart(m) { useArmy = m === 'local' || m === 'home' ? ARMY : CLASSIC2; resetBoard(); status(); setMode(m); }      // (the chosen armies take the field in a local game; the sandbox and online games are classic against classic for now)
+  function homeStart(m) { useArmy = m === 'local' || m === 'home' ? ARMY : CLASSIC2; resetBoard(); status(); setMode(m); }      // (the chosen armies take the field in a local game; the sandbox is classic against classic; an online game takes them from the game itself)
   function armyLabels() {
     var lk = shopLocked('army_greek') ? ' \uD83D\uDD12' : '';
     document.getElementById('hArmyW').textContent = 'White: ' + ARMIES[ARMY.white].name + (ARMY.white === 'greek' ? lk : '');
@@ -39733,7 +39773,7 @@
   armyLabels();
   function homeOnline() { if (useArmy !== CLASSIC2) { useArmy = CLASSIC2; resetBoard(); status(); } setMode('online'); if (!sb) return; netView = 'main'; netMsg = ''; netPanel(); netEl.classList.add('open'); }
   document.getElementById('hLocal').addEventListener('click', function () { homePlay('local'); });
-  document.getElementById('hSand').addEventListener('click', function () { homePlay('sandbox'); });
+  document.getElementById('hSand').addEventListener('click', function () { if (SHOP_ON) return; homePlay('sandbox'); });
   document.getElementById('hShop').addEventListener('click', function () { if (moving || cine) return; shopOpen(''); });
   document.getElementById('hOnline').addEventListener('click', homeOnline);
   document.getElementById('hLogin').addEventListener('click', function () { if (sb && netUser) acctOpen(); else homeOnline(); });
