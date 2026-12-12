@@ -38272,9 +38272,9 @@
     if (n < 5) return { c: '', s: '', t: '' };
     if (r >= 0.8) return { c: '#e0342f', s: '0 0 10px rgba(224,52,47,0.7)', t: 'Tyrant' };
     if (r >= 0.6) return { c: '#e58a6a', s: '', t: 'Ruthless' };
-    if (r > 0.4) return { c: '#d8b36a', s: '', t: 'Even-handed' };
-    if (r > 0.2) return { c: '#9cc7e8', s: '', t: 'Just' };
-    return { c: '#e8f4ff', s: '0 0 10px rgba(140,200,255,0.8)', t: 'Merciful' };
+    if (r > 0.4) return { c: '#d8b36a', s: '', t: 'Just' };
+    if (r > 0.2) return { c: '#9cc7e8', s: '', t: 'Merciful' };
+    return { c: '#e8f4ff', s: '0 0 10px rgba(140,200,255,0.8)', t: 'Angelic' };
   }
   function netPaint(el, ex, sp) { var st = netStyle(ex, sp); if (st.c) el.style.color = st.c; if (st.s) el.style.textShadow = st.s; return st.t; }
   // The verdict. Whoever wins, by checkmate or by resignation, chooses: execute the king, or spare him.
