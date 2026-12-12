@@ -37677,7 +37677,11 @@
     if (netMsg) nEl('div', netMsg, 'netmsg');
     if (NET) {
       nEl('div', 'Game ' + NET.code + ' · you are ' + (NET.me === 'white' ? 'White' : 'Black'), 'nethead');
-      if (NET.status === 'waiting') {
+      if (NET.status === 'waiting' && NET.black) {      // (a rematch, asked for: both seats are taken, and it begins when the other player says yes)
+        nEl('div', 'Rematch asked. Waiting for ' + (NET.oppName || 'your opponent') + ' to accept.', 'netmsg');
+        nBtn('Cancel the rematch', netRematchCancel);
+        return;
+      } else if (NET.status === 'waiting') {
         nEl('div', (NET.rated ? 'Rated game. ' : 'Unrated game. ') + 'Waiting for an opponent. Send them this link:', 'netmsg'); a = nIn(''); a.value = netLink(); a.readOnly = true;
         nBtn('Copy link', function () { var v = a.value; try { navigator.clipboard.writeText(v); } catch (e) { try { a.select(); document.execCommand('copy'); } catch (e2) {} } netNote('Link copied.'); });
       } else if (NET.rep === 1) {      // (reporting the other player: what for)
@@ -37688,10 +37692,27 @@
         nBtn('Something else', function () { netReportSend('other'); });
         nBtn('Cancel', function () { NET.rep = 0; netPanel(); });
         return;
-      } else if (NET.status === 'active') { nEl('div', 'Playing ' + (NET.oppName || 'your opponent') + (NET.rated ? '' : ' · unrated game'), 'netmsg'); nBtn('Resign', netResign); }
-      else nEl('div', (NET.result === 'draw' ? 'Game over. A draw.' : 'Game over. ' + (NET.result === NET.me ? 'You won.' : 'You lost.')) + (netLast ? ' ' + netLast : ''), 'netmsg');
+      } else if (NET.status === 'active') {
+        nEl('div', 'Playing ' + (NET.oppName || 'your opponent') + (NET.rated ? '' : ' · unrated game'), 'netmsg');
+        if (NET.draw === other(NET.me)) { nEl('div', (NET.oppName || 'Your opponent') + ' offers a draw.', 'netmsg'); nBtn('Accept the draw', function () { netDraw('accept'); }); nBtn('Decline', function () { netDraw('decline'); }); }
+        else if (NET.draw === NET.me) nEl('div', 'Draw offered. Waiting for an answer.', 'netmsg');
+        else {
+          if (NET.dnote) nEl('div', NET.dnote, 'netmsg');
+          a = netDrawWait();
+          if (a > 0) nEl('div', 'You can offer a draw again after ' + a + ' more move' + (a === 1 ? '' : 's') + ' of yours.', 'netmsg'); else nBtn('Offer a draw', function () { netDraw('offer'); });
+        }
+        nBtn('Resign', netResign);
+      } else {
+        nEl('div', (NET.result === 'draw' ? 'Game over. A draw.' : 'Game over. ' + (NET.result === NET.me ? 'You won.' : 'You lost.')) + (netLast ? ' ' + netLast : ''), 'netmsg');
+        if (NET.black) {
+          if (NET.rem && NET.remBy && NET.remBy !== netUser.id) { nEl('div', (NET.oppName || 'Your opponent') + ' wants a rematch.', 'netmsg'); nBtn('Accept the rematch', netRematch); }
+          else nBtn('Rematch', netRematch);
+          nBtn('Find a new match', netNewMatch);
+        }
+      }
       if (NET.black && NET.status !== 'waiting') { if (NET.rep === 2) nEl('div', 'Report sent. Thank you.', 'netmsg'); else nBtn('Report opponent', function () { NET.rep = 1; netMsg = ''; netPanel(); }); }
       nBtn('Leave game', netLeave);
+      nBtn('Back to the board', function () { netEl.classList.remove('open'); });
       return;
     }
     if (netView === 'board') {
@@ -37884,7 +37905,7 @@
     if (NET && NET.chan) sb.removeChannel(NET.chan);
     if (NET && NET.me === 'black') camFlip();
     useArmy = netRowArmies(row); resetBoard(); netQueue = []; netRnd = null; netMsg = ''; netLast = ''; netFinding = null; netView = 'main'; setMode('online');
-    NET = { id: row.id, code: row.code, me: row.white === netUser.id ? 'white' : 'black', white: row.white, black: row.black, status: row.status, result: row.result, moves: [], ply: 0, oppName: '', chan: null, reported: row.status === 'done', matched: !!row.matched, rated: row.rated !== false, reason: row.reason || '', over: null, claiming: false, claimAt: 0, rep: 0, fateShown: !!row.fate, asking: false, t0: 0, anim: 0, animFor: -1, animAcc: 0, flag: '', untimed: false };
+    NET = { id: row.id, code: row.code, me: row.white === netUser.id ? 'white' : 'black', white: row.white, black: row.black, status: row.status, result: row.result, moves: [], ply: 0, oppName: '', chan: null, reported: row.status === 'done', matched: !!row.matched, rated: row.rated !== false, reason: row.reason || '', over: null, claiming: false, claimAt: 0, rep: 0, draw: row.draw_by || '', dw: [row.draw_wait_w || 0, row.draw_wait_b || 0], dnote: '', dbusy: false, rem: row.rematch || '', remBy: row.rematch_by || '', remOf: '', remAt: 0, rbusy: false, fateShown: !!row.fate, asking: false, t0: 0, anim: 0, animFor: -1, animAcc: 0, flag: '', untimed: false };
     NET.armies = useArmy; NET.rearm = false;
     for (i = 0; i < ms.length; i++) { if (!netApply(ms[i], true)) break; NET.moves.push(ms[i]); }
     NET.ply = NET.moves.length;
@@ -38352,6 +38373,13 @@
     if (!NET.moves.length && !ms.length && row.status === 'active') NET.t0 = netStamp(row.started_at || row.updated_at) + NET_T0;
     for (var si = 0; si < NET.moves.length && si < ms.length; si++) if (typeof ms[si].s === 'number' && typeof ms[si].c === 'number' && typeof NET.moves[si].s === 'number') { NET.moves[si].s = ms[si].s; NET.moves[si].c = ms[si].c; }      // (what the server wrote down for each move's clock)
     NET.black = row.black; if (NET.status !== 'done') { NET.status = row.status; NET.result = row.result; }
+    var dWas = NET.draw, rWas = NET.rem;
+    NET.draw = row.draw_by || ''; NET.dw = [row.draw_wait_w || 0, row.draw_wait_b || 0]; NET.rem = row.rematch || ''; NET.remBy = row.rematch_by || '';
+    if (NET.status === 'active' && NET.draw !== dWas) {
+      if (NET.draw === other(NET.me)) { NET.dnote = ''; NET.rep = 0; netEl.classList.add('open'); if (!moving && !cine) sqLabel.textContent = 'Your opponent offers a draw'; }      // (it is put in front of him)
+      else if (dWas === NET.me && !NET.draw) NET.dnote = 'Your draw offer was declined.';
+    }
+    if (NET.rem && NET.rem !== rWas && NET.remBy !== netUser.id && NET.status === 'done') { NET.rep = 0; resRematch(); if (!resOn) netEl.classList.add('open'); }      // (the other player wants to play again)
     while (NET.moves.length < ms.length) { mv = ms[NET.moves.length]; netTidy(mv); NET.moves.push(mv); netQueue.push(mv); }
     NET.ply = Math.max(NET.ply, ms.length);
     if (row.status === 'done' && row.reason && !gameOver && !moving && !cine && !netQueue.length && NET.moves.length >= ms.length) netOver(row.result, row.reason);      // (the referee ended it: resignation, time, or a mate this board has not shown)
@@ -38403,9 +38431,51 @@
     if (reason === 'time' && result !== 'draw') netFlag(other(result));
     else {
       NET.status = 'done'; NET.result = result; gameOver = true; deselect(); promoHide();
-      sqLabel.textContent = result === 'draw' ? 'Game over. A draw' : reason === 'resign' ? (result === NET.me ? 'Your opponent resigned. You win' : 'You resigned') : 'Game over';
+      sqLabel.textContent = result === 'draw' ? (reason === 'agreed' ? 'Draw agreed' : 'Game over. A draw') : reason === 'resign' ? (result === NET.me ? 'Your opponent resigned. You win' : 'You resigned') : 'Game over';
     }
     netReport(result); netPanel();
+    if (result === 'draw') netEl.classList.add('open');
+  }
+  // A draw: offered, accepted, declined.
+  function netDrawWait() { var mine = NET.me === 'white' ? Math.ceil(NET.moves.length / 2) : Math.floor(NET.moves.length / 2); return Math.max(0, NET.dw[NET.me === 'white' ? 0 : 1] - mine); }      // (how many more of my own moves before I may ask again)
+  function netDraw(act) {
+    if (!NET || NET.status !== 'active' || NET.dbusy) return;
+    var id = NET.id; NET.dbusy = true;
+    sb.rpc('draw_offer', { p_code: NET.code, p_act: act }).then(function (r) {
+      var d = r.data || {};
+      if (!NET || NET.id !== id) return;
+      NET.dbusy = false;
+      if (r.error) return netNote(netNoFn(r.error) ? 'Draw offers are not switched on yet.' : netErr(r.error));
+      if (d.status === 'done') { NET.over = { result: d.result, reason: d.reason }; netEl.classList.remove('open'); }
+      else if (d.state === 'offered') { NET.draw = NET.me; NET.dnote = ''; }
+      else NET.draw = '';
+      netMsg = ''; netPanel();
+    });
+  }
+  // After a game: the same opponent again (the first to ask waits in the new game; the other's asking is the yes), or the queue.
+  function netRematch() {
+    if (!NET || NET.status !== 'done' || NET.rbusy || netBusy()) return;
+    var id = NET.id, old = NET.code; NET.rbusy = true;
+    sb.rpc('rematch', { p_code: old }).then(function (r) {
+      if (!NET || NET.id !== id) return;
+      NET.rbusy = false;
+      if (r.error || !r.data || !r.data.code) return netNote(r.error && netNoFn(r.error) ? 'Rematches are not switched on yet.' : r.error ? netErr(r.error) : 'Could not set up the rematch.');
+      sb.from('games').select('*').eq('code', r.data.code).maybeSingle().then(function (g) {
+        if (!NET || NET.id !== id) return;
+        if (g.error || !g.data) return netNote('Could not open the rematch.');
+        netOpen(g.data);
+        if (NET && NET.status === 'waiting') { NET.remOf = old; NET.remAt = Date.now(); netPanel(); }
+      });
+    });
+  }
+  function netRematchCancel(msg) {
+    if (!NET || !NET.remOf) return;
+    sb.rpc('rematch', { p_code: NET.remOf, p_cancel: true }).then(function () {});
+    netLeave(); netView = 'main'; netMsg = typeof msg === 'string' ? msg : ''; netPanel(); netEl.classList.add('open');
+  }
+  function netNewMatch() {
+    if (!NET || netBusy()) return;
+    resCancel(); netLeave(); netView = 'main'; netMsg = ''; netPanel(); netEl.classList.add('open'); netFind();
   }
   // Both players report how the game ended. The first report moves the ratings; a matching second one confirms it, a different one marks it disputed and undoes them.
   // With the referee: 'resign' and 'time' (my own clock) are said outright; anything else only asks for the record of a game the server has already ended.
@@ -38442,6 +38512,7 @@
     NET = null; netQueue = []; netRnd = null; netMsg = ''; useArmy = CLASSIC2; resetBoard(); status(); netPanel();
   }
   function netTick() {
+    if (NET && NET.remOf && NET.status === 'waiting' && Date.now() - NET.remAt > 170000) netRematchCancel('No answer to the rematch.');
     if (NET && NET.over && !moving && !cine && !netQueue.length) { var ov = NET.over; NET.over = null; netOver(ov.result, ov.reason); }
     netClockTick();
     if (NET && NET.rearm) netRearm();
@@ -40734,11 +40805,18 @@
     row = aEl(box, 'div', 'rs-row'); resSide(row, d.win, true, d.fate); resSide(row, d.lose, false, d.fate);
     if (d.note) aEl(box, 'div', 'rs-note', d.note);
     btns = aEl(box, 'div', 'rs-btns');
-    aBtn(btns, 'Play again', 'rs-go', function () { resCancel(); d.again(); });
+    resRem = null;
+    if (d.find) {
+      aBtn(btns, 'Find a new match', 'rs-go', d.find);
+      resRem = aBtn(btns, 'Rematch', '', function () { resCancel(); boardRestore(); d.rematch(); });
+      resRematch();
+    } else aBtn(btns, 'Play again', 'rs-go', function () { resCancel(); d.again(); });
     aBtn(btns, 'View board', '', function () { resCancel(); boardRestore(); });
     if (d.report) aBtn(btns, 'Report', '', function () { resCancel(); boardRestore(); d.report(); });
     resEl.className = 'on';
   }
+  var resRem = null;
+  function resRematch() { if (resOn && resRem && NET) resRem.textContent = NET.rem && NET.remBy && NET.remBy !== netUser.id ? 'Accept rematch' : 'Rematch'; }      // (the button says so when the other player has already asked)
   function resTick(dt) {                               // the ratings roll from what they were to what they are
     var i, k;
     if (!resOn) return;
@@ -40772,6 +40850,7 @@
       }
       if (!NET || NET.id !== id) return;
       resShow({ head: iWon ? 'Victory' : 'Defeat', fate: f, win: side(won), lose: side(other(won)), again: again,
+        find: netNewMatch, rematch: function () { if (NET && NET.id === id) { netMsg = ''; netPanel(); netEl.classList.add('open'); netRematch(); } },
         report: function () { if (NET && NET.id === id && NET.rep !== 2) { NET.rep = 1; netMsg = ''; netPanel(); netEl.classList.add('open'); } },
         note: (!NET.rated ? 'Unrated game · ' : NET.moves.length < 7 && (NET.reason === 'resign' || NET.reason === 'time') ? 'Over before move 4 · no rating change · ' : '') + (NET.flag ? 'Won on time · ' : '') + (!m ? 'Invite game · no verdict bonus' : f === 'spare' ? 'Mercy · the spared king loses 2 fewer' : 'Execution · +1 ELO to the winner') });
     }
@@ -40840,7 +40919,7 @@
   document.getElementById('hLogin').addEventListener('click', function () { if (sb && netUser) acctOpen(); else homeOnline(); });
   document.getElementById('menuBtn').addEventListener('click', function () {
     if (moving || cine) return;
-    if (NET) { netPanel(); netEl.classList.add('open'); return; }      // (in an online game: the panel has Resign and Leave game)
+    if (NET) { if (netEl.classList.contains('open')) netEl.classList.remove('open'); else { netPanel(); netEl.classList.add('open'); } return; }      // (in an online game: the panel has Resign and Leave game; a second press puts it away)
     if (netFinding) netStopFind();
     homeStart('home');
   });
