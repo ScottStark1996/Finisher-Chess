@@ -191,7 +191,7 @@
   .ac-mini { width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1px solid #d8b36a; background: #1d1a26 center / cover no-repeat;
     display: flex; align-items: center; justify-content: center; font-size: 20px; line-height: 1; color: #d8b36a; }
   .ac-pill { flex: none; width: 46px; text-align: center; font-size: 12px; font-weight: 700; padding: 4px 0; border-radius: 8px; background: #221d2c; }
-  .ac-w { color: #d8b36a; } .ac-l { color: #f0625c; } .ac-d, .ac-x { color: #a39db0; }
+  .ac-w { color: #d8b36a; } .ac-l { color: #f0625c; } .ac-d, .ac-x, .ac-a { color: #a39db0; }
   .ac-delta { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: .8; }
   .ac-up { color: #8fcf8a; opacity: 1; } .ac-down { color: #f0907a; opacity: 1; }
   .ac-add { display: flex; gap: 8px; align-items: center; padding-top: 10px; }
@@ -37703,7 +37703,7 @@
         }
         nBtn('Resign', netResign);
       } else {
-        nEl('div', (NET.result === 'draw' ? 'Game over. A draw.' : 'Game over. ' + (NET.result === NET.me ? 'You won.' : 'You lost.')) + (netLast ? ' ' + netLast : ''), 'netmsg');
+        nEl('div', netAborted() ? 'Game aborted. It does not count.' : (NET.result === 'draw' ? 'Game over. A draw.' : 'Game over. ' + (NET.result === NET.me ? 'You won.' : 'You lost.')) + (netLast ? ' ' + netLast : ''), 'netmsg');
         if (NET.black) {
           if (NET.rem && NET.remBy && NET.remBy !== netUser.id) { nEl('div', (NET.oppName || 'Your opponent') + ' wants a rematch.', 'netmsg'); nBtn('Accept the rematch', netRematch); }
           else nBtn('Rematch', netRematch);
@@ -37960,12 +37960,12 @@
   function aEl(par, tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; par.appendChild(e); return e; }
   function aBtn(par, text, cls, fn) { var b = aEl(par, 'button', cls, text); b.addEventListener('click', fn); return b; }
   function aPic(par, cls, a) { var ok = netPicOk(a), d = aEl(par, 'div', cls, ok ? '' : '♚'); if (ok) d.style.backgroundImage = 'url("' + a + '")'; return d; }
-  function acctRes(r) { var d = r.details || [], j; if (r.won) return 'w'; for (j = 0; j < d.length; j++) if (d[j] && d[j].won) return 'l'; return 'd'; }
+  function acctRes(r) { var d = r.details || [], j; if (d[0] && d[0].aborted) return 'a'; if (r.won) return 'w'; for (j = 0; j < d.length; j++) if (d[j] && d[j].won) return 'l'; return 'd'; }
   function acctStats() {
     var s = { n: 0, w: 0, l: 0, d: 0, streak: 0, best: 0 }, h = acctHist || [], run = 0, live = true, i, k;
     for (i = 0; i < h.length; i++) {                   // newest first
       if (h[i].disputed) continue;
-      k = acctRes(h[i]); s.n++;
+      k = acctRes(h[i]); if (k === 'a') continue; s.n++;      // (an aborted game is nobody's: it is not counted, and does not break a streak)
       if (k === 'w') { s.w++; run++; if (live) s.streak = run; if (run > s.best) s.best = run; }
       else { if (k === 'l') s.l++; else s.d++; run = 0; live = false; }
     }
@@ -37974,7 +37974,7 @@
   function acctGame(card, r) {
     var d = r.details || [], opp = null, mine = null, j, k = r.disputed ? 'x' : acctRes(r), row = aEl(card, 'div', 'ac-row'), mid, when = '';
     for (j = 0; j < d.length; j++) if (d[j]) { if (d[j].user_id === netUser.id) mine = d[j]; else opp = d[j]; }
-    aEl(row, 'div', 'ac-pill ac-' + k, k === 'w' ? 'Won' : k === 'l' ? 'Lost' : k === 'd' ? 'Draw' : 'Void');
+    aEl(row, 'div', 'ac-pill ac-' + k, k === 'w' ? 'Won' : k === 'l' ? 'Lost' : k === 'd' ? 'Draw' : k === 'a' ? 'Aborted' : 'Void');
     mid = aEl(row, 'div', 'ac-mid');
     aEl(mid, 'div', 'ac-who', 'vs ' + ((opp && opp.username) || 'a player'));
     try { when = new Date(r.played_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); } catch (e) {}
@@ -38006,7 +38006,7 @@
       for (i = 0; i < ms.length; i++) if (!netApply(ms[i], true)) break;
       setMode('replay');
       revHint0 = 'End of the game · Menu to leave';
-      sqLabel.textContent = 'vs ' + ((opp && opp.username) || 'a player') + ' · ' + (k === 'w' ? 'Won' : k === 'l' ? 'Lost' : k === 'd' ? 'Draw' : 'Void');
+      sqLabel.textContent = 'vs ' + ((opp && opp.username) || 'a player') + ' · ' + (k === 'w' ? 'Won' : k === 'l' ? 'Lost' : k === 'd' ? 'Draw' : k === 'a' ? 'Aborted' : 'Void');
       revGo(0, true);                                    // (it opens at the first move, to be gone through to the last)
     });
   }
@@ -38319,7 +38319,9 @@
     fateEl.className = 'on';
     fateTimer = setTimeout(function () { choose('execute'); }, 20000);
   }
+  function netAborted() { return !!NET && netRef === true && NET.status === 'done' && NET.moves.length < 2 && (NET.reason === 'resign' || NET.reason === 'time'); }      // (over before both had moved: with the referee, that is nobody's game)
   function netFateTurn(id) {                           // once the result is in: the winner is asked, the loser waits to hear
+    if (NET && NET.id === id && netAborted()) { sqLabel.textContent = 'Game aborted'; netLast = ''; netPanel(); netEl.classList.add('open'); return; }      // (no king to judge: the panel has what comes next)
     if (mateOn) return mateAfter(function () { netFateTurn(id); });      // (the choice waits for the word to clear)
     if (!NET || NET.id !== id || NET.fateShown || !NET.result || NET.result === 'draw') return;
     if (NET.result === NET.me) netAskFate(); else sqLabel.textContent = 'Your king awaits the verdict\u2026';
