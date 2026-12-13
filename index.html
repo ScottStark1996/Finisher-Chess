@@ -214,6 +214,8 @@
   .fate-head { color: #d8b36a; font-weight: 700; }
   #fate .fate-x { background: #4a1212; border-color: #a33a3a; }
   #fate .fate-s { background: #16283a; border-color: #5f89b3; }
+  #fate .fate-wait { font-size: 19px; letter-spacing: .4px; animation: fateWait 1.6s ease-in-out infinite; }
+  @keyframes fateWait { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
   /* The face-off when two players are paired (after Tower Clash's): the sides come in, a burning slash, VS, embers. */
   #vs { position: fixed; inset: 0; z-index: 9; display: none; user-select: none; -webkit-user-select: none; overflow: hidden;
     background: radial-gradient(ellipse at 50% 45%, #1c1210 0%, #0c0a09 55%, #000 100%); }
@@ -8373,7 +8375,7 @@
     var standA = att.children[0], standV = vic.children[0], vx0 = vic.position.x, vz0 = vic.position.z, A0 = -4.3, ACUT = -1.18, CS = 1, seed = 71993, VA = 12;
     function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
     // (when each arrow is loosed; when she leaves the board and comes down again, for the second and the third; the stroke; and after)
-    var R1 = 0.34, R2 = 1.1, R3 = 1.86, T_SP0 = 0.4, T_SP1 = 0.98, J2A = 1.1, J2B = 1.52, J3A = 1.78, J3B = 2.24, T_S0 = 2.38, T_C = 2.45, T_S1 = 2.52, T_SL = T_C + 0.5, T_LF = T_SL + 0.55, T_UL = T_SL + 0.66, T_SINK = T_SL + 1.75, T_W0 = T_SINK + 0.15, T_W1 = T_SINK + 1.0, DUR = T_W1 + 0.35;
+    var R1 = 0.34, R2 = 1.1, R3 = 1.86, T_SP0 = 0.4, T_SP1 = 0.98, J2A = 1.1, J2B = 1.52, J3A = 1.78, J3B = 2.24, T_S0 = J3B + 0.12, T_C = T_S0 + 0.07, T_S1 = T_S0 + 0.14, T_SL = T_C + 0.5, T_LF = T_SL + 0.55, T_UL = T_SL + 0.66, T_SINK = T_SL + 1.75, T_W0 = T_SINK + 0.15, T_W1 = T_SINK + 1.0, DUR = T_W1 + 0.35;
     // (the way she comes: as near the way she was coming as leaves the board under all of it, and the fewest in the way)
     var ax = (function () {
       var best = null, bs = 1e9, n, an, cx, cz, lx, lz, sc, i, f, a, l, dl = Math.sqrt(dir0.x * dir0.x + dir0.z * dir0.z) || 1;
@@ -8454,7 +8456,7 @@
 
     // ---------------- The queen ----------------
     // (where she is along her line, and to the side of it; how far she is off the board; how she is turned)
-    var ZQK = [[0, A0], [0.26, A0 + 0.06], [T_SP0, A0 + 0.36], [0.7, -3.5], [T_SP1, -3.04], [J2A, -2.78], [J2B, -2.06], [J3A, -1.86], [J3B, ACUT], [J3B + 0.2, ACUT + 0.04], [T_W0, ACUT + 0.04], [T_W1, 0], [DUR + 1, 0]];
+    var ZQK = [[0, A0], [0.26, A0 + 0.06], [T_SP0, A0 + 0.36], [0.7, -3.5], [T_SP1, -3.04], [J2A, -2.78], [J2B, -2.06], [J3A, -1.86], [J3B, ACUT - 0.15], [T_S0, ACUT - 0.07], [T_S1, ACUT + 0.03], [T_S1 + 0.25, ACUT + 0.04], [T_W0, ACUT + 0.04], [T_W1, 0], [DUR + 1, 0]];
     var LQK = [[0, 0], [T_SP0, 0], [0.62, -0.48], [0.8, -0.48], [T_SP1 + 0.08, 0], [DUR + 1, 0]];
     function zq(t) { if (t >= T_W0) return mix(ACUT + 0.04, 0, smooth(lin(t, T_W0, T_W1))); return crom(ZQK, t, 1, o3)[0]; }
     var H2 = 0.62, H3 = 0.64;
@@ -8462,24 +8464,30 @@
     var GRUN = { d: new THREE.Vector3(-0.108, -0.919, -0.378).normalize(), q: new THREE.Quaternion().setFromUnitVectors(YAX, new THREE.Vector3(0.12, 0.62, -0.78).normalize()), g: 0.2 };
     var GACR = { d: new THREE.Vector3(0.1, -0.75, 0.6).normalize(), q: new THREE.Quaternion().setFromAxisAngle(ZAX, PI / 2), g: 0.55 };
     var GSPN = { d: new THREE.Vector3(-0.29, -0.88, 0.24).normalize(), q: new THREE.Quaternion(), g: 0.52 }, DR0 = new THREE.Vector3(0, -1, 0).applyQuaternion(QR0).normalize(), AD = new THREE.Vector3(), GR0 = 0;
+    var GUP = { d: new THREE.Vector3(-0.585, 0.81, -0.01).normalize(), q: frameQ(new THREE.Quaternion(), YAX, new THREE.Vector3(-0.585, 0.81, -0.01).normalize(), new THREE.Vector3(0.36, 0.275, 0.89).normalize(), ZAX), g: 0.52 };
     GR0 = v1.copy(SHR).addScaledVector(DR0, ARM).sub(G0P).applyQuaternion(q1.copy(G0Q).invert()).y;
     var GP = new THREE.Vector3(), GQ = new THREE.Quaternion(), QU = new THREE.Quaternion(), SW = new THREE.Vector3(), HWD = new THREE.Vector3(), GD = new THREE.Vector3(), ED = new THREE.Vector3(), OW = new THREE.Vector3(), gyN = 0.2;
-    var PHA = [[0, -1.75], [J3B - 0.1, -1.75], [T_S0 - 0.04, -1.5], [T_S0, -1.28], [T_C, 0.3], [T_S1, 0.62], [T_S1 + 0.12, 0.74], [T_S1 + 0.5, 0.78], [DUR, 0.78]];
-    var PHG = [[0, -1.72], [J3B - 0.1, -1.72], [T_S0 - 0.04, -1.84], [T_S0, -1.7], [T_C, 0.44], [T_S1, 0.86], [T_S1 + 0.12, 0.98], [T_S1 + 0.5, 1.02], [DUR, 1.02]];
+    var PHA = [[0, -1.9], [J3B, -1.9], [J3B + 0.09, -2.0], [T_S0 + 0.01, -1.6], [T_C, 0.15], [T_S1, 0.62], [T_S1 + 0.12, 0.74], [T_S1 + 0.5, 0.78], [DUR, 0.78]];
+    var PHG = [[0, -1.9], [J3B, -1.9], [J3B + 0.09, -2.22], [T_S0 + 0.01, -1.95], [T_C, 0.3], [T_S1, 0.86], [T_S1 + 0.12, 0.98], [T_S1 + 0.5, 1.02], [DUR, 1.02]];
+    // (her upper body after the last landing: still turned back from the dive, so that the stroke only finishes the turn; folded over the landing, up, and into the stroke)
+    var UYK = [[0, 0], [J3B - 0.2, 0], [J3B + 0.05, -0.56], [T_S0, -0.62], [T_C, 0.14], [T_S1 + 0.06, 0.66], [T_S1 + 0.5, 0.6], [DUR, 0.6]];
+    var UXK = [[0, 0], [J3B - 0.12, 0], [J3B, 0.3], [J3B + 0.06, 0.34], [T_S0, 0.22], [T_C, 0.34], [T_S1 + 0.06, 0.44], [T_S1 + 0.5, 0.34], [DUR, 0.34]];
     function poseQ(t) {
       var sunk = ramp(t, 0.02, 0.22) * (1 - ramp(t, DUR - 0.45, DUR - 0.08)), z = zq(t), l = crom(LQK, t, 1, o3)[0], s2 = lin(t, J2A, J2B), s3 = lin(t, J3A, J3B), fl = s2 > 0 && s2 < 1, tw = s3 > 0 && s3 < 1;
       var run = hp(t, 0.2, 0.42, J3A - 0.15, J3A) * (1 - hp(t, J2A - 0.13, J2A, J2B, J2B + 0.1)), ph = (z - A0) * 4.6, spin = 2 * PI * smooth(lin(t, T_SP0 + 0.04, T_SP1)), sp = hp(t, T_SP0, T_SP0 + 0.15, T_SP1 - 0.15, T_SP1);
-      var th = 2 * PI * (s2 * s2 * (3 - 2 * s2) * 0.6 + s2 * 0.4), pit = 1.4 * hp(s3, 0, 0.3, 0.62, 1), phi = 2 * PI * smooth(lin(s3, 0.08, 0.9)), lift = (fl ? H2 * 4 * s2 * (1 - s2) : 0) + (tw ? H3 * 4 * s3 * (1 - s3) : 0), tuck = hp(s2, 0, 0.3, 0.7, 1);
-      var cut = ramp(t, J3B - 0.06, T_S0 - 0.02), aft = ramp(t, T_LF + 0.5, T_SINK - 0.1), w2 = lin(t, T_W0, T_W1), st2 = w2 > 0 && w2 < 1 ? Math.sin(w2 * PI * 2) : 0, land2 = bump(t - J2B, 0.22), land3 = bump(t - J3B + 0.02, 0.3), go = ramp(t, 0.12, 0.34);
-      var cs = ramp(t, T_S0 - 0.02, T_S1 + 0.06), k, lo, wA, wS, uy, d, ro, pa, pg, brace = cut * (1 - aft);
+      var th = 2 * PI * (s2 * s2 * (3 - 2 * s2) * 0.6 + s2 * 0.4), pit = 1.4 * hp(s3, 0, 0.3, 0.62, 1), phi = 2 * PI * smooth(lin(s3, 0.08, 0.9)), lift = (fl ? H2 * 4 * s2 * (1 - s2) : 0) + (tw ? H3 * (2 * s3 * (1 - s3) + 0.5 * Math.pow(Math.sin(PI * s3), 2)) : 0), tuck = hp(s2, 0, 0.3, 0.7, 1);
+      var cut = ramp(t, J3B - 0.03, J3B + 0.11), wU = ramp(s3, 0.6, 0.99), aft = ramp(t, T_LF + 0.5, T_SINK - 0.1), w2 = lin(t, T_W0, T_W1), st2 = w2 > 0 && w2 < 1 ? Math.sin(w2 * PI * 2) : 0, land2 = bump(t - J2B, 0.22), land3 = bump(t - J3B + 0.02, 0.3), go = ramp(t, 0.12, 0.34);
+      var cs = ramp(t, T_S0 - 0.02, T_S1 + 0.06), k, lo, wA, wS, uy, ux, d, ro, pa, pg, brace = ramp(t, J3B - 0.05, J3B + 0.2) * (1 - aft), tl = t - J3B, spr;
       standA.scale.y = Math.max(0.01, 1 - sunk); standA.position.y = 0.035 * standA.scale.y; standA.visible = sunk < 0.98;
       HW(l, 0, z, v1); att.position.set(v1.x, BT, v1.z); att.rotation.set(0, yawA + spin, 0);
+      // (how wide her legs are set, fore and aft, after the last landing: her hips go on down as she takes her weight, come up as the glaive goes back, and down again into the stroke)
+      d = tl < 0 ? 0.057 * ramp(t, J3B - 0.14, J3B) : 0.057 + 0.09 * (1 - Math.exp(-tl / 0.06)); d = mix(d, 0.72 * (1 - Math.cos(0.5 + 0.12 * cs)), ramp(tl, 0.1, 0.3)) * (1 - aft); spr = Math.acos(clamp(1 - d / 0.72, -1, 1));
       // (her legs: running; drawn up under her as she goes over; long and a little apart as she turns in the air; set wide for the stroke)
-      A.legs[0].rotation.set(0.75 * Math.sin(ph) * run - 1.15 * tuck + 0.28 * (tw ? 1 : 0) * hp(s3, 0, 0.2, 0.8, 1) + 0.5 * land2 - 0.42 * brace + 0.3 * land3 + 0.4 * st2, 0, -0.12 * sp - 0.1 * brace);
-      A.legs[1].rotation.set(-0.75 * Math.sin(ph) * run - 1.0 * tuck - 0.28 * (tw ? 1 : 0) * hp(s3, 0, 0.2, 0.8, 1) - 0.5 * land2 + 0.46 * brace - 0.3 * land3 - 0.4 * st2, 0, 0.12 * sp + 0.1 * brace);
-      uy = -0.55 * ramp(t, J3B - 0.05, T_S0 - 0.03) * (1 - cs) + 0.62 * cs * (1 - aft);
-      A.upper.rotation.set(0.24 * run + 0.5 * tuck + 0.16 * land2 + 0.2 * land3 + 0.2 * brace + 0.14 * cs * (1 - aft), uy, 0);
-      A.head.rotation.set(-0.16 * run - 0.3 * tuck - 0.5 * pit / 1.4 - 0.1 * brace, -uy * 0.8, 0);
+      A.legs[0].rotation.set(0.75 * Math.sin(ph) * run - 1.15 * tuck + 0.28 * (tw ? 1 : 0) * hp(s3, 0, 0.2, 0.8, 1) + 0.5 * land2 + spr + 0.4 * st2, 0, -0.12 * sp - 0.1 * brace);
+      A.legs[1].rotation.set(-0.75 * Math.sin(ph) * run - 1.0 * tuck - 0.28 * (tw ? 1 : 0) * hp(s3, 0, 0.2, 0.8, 1) - 0.5 * land2 - spr - 0.4 * st2, 0, 0.12 * sp + 0.1 * brace);
+      uy = crom(UYK, t, 1, o3)[0] * (1 - aft); ux = crom(UXK, t, 1, o3)[0] * (1 - aft);
+      A.upper.rotation.set(0.24 * run + 0.5 * tuck + 0.16 * land2 + ux, uy, 0);
+      A.head.rotation.set(-0.16 * run - 0.3 * tuck - 0.5 * pit / 1.4 - 0.55 * ux, -uy * 0.8, 0);
       A.cape.rotation.x = capeX + 0.55 * run + 0.5 * (fl || tw ? 1 : 0) * hp(fl ? s2 : s3, 0, 0.2, 0.8, 1) + 0.25 * brace; A.hair.rotation.x = hairX + 0.5 * run + 0.4 * sp;
       // (her whole body, turned about its own middle in the air)
       q1.setFromAxisAngle(XAX, th + pit).multiply(q2.setFromAxisAngle(YAX, phi)); aBody.quaternion.copy(q1);
@@ -8490,8 +8498,8 @@
       // (the glaive: trailed behind her as she runs; across her, in both hands, for the flip; along her for the dive; up, and then the stroke.
       //  Each way of holding it is the way her arm points, the way the glaive is turned, and how far up it her hand is: where it is follows from those)
       wA = hp(t, T_SP1 - 0.22, J2A - 0.02, J2B - 0.04, J3A - 0.06); wS = ramp(t, J2B + 0.02, J3A - 0.02); k = ramp(t, 0.08, 0.36);
-      slerpDir(DR0, GRUN.d, k, AD); slerpDir(AD, GACR.d, wA, AD); slerpDir(AD, GSPN.d, wS, AD);
-      GQ.copy(G0Q).slerp(GRUN.q, k).slerp(GACR.q, wA).slerp(GSPN.q, wS); gyN = mix(mix(mix(GR0, GRUN.g, k), GACR.g, wA), mix(0.04, 0.52, hp(s3, 0.04, 0.3, 0.62, 0.94)), wS);
+      slerpDir(DR0, GRUN.d, k, AD); slerpDir(AD, GACR.d, wA, AD); slerpDir(AD, GSPN.d, wS, AD); slerpDir(AD, GUP.d, wU, AD);
+      GQ.copy(G0Q).slerp(GRUN.q, k).slerp(GACR.q, wA).slerp(GSPN.q, wS).slerp(GUP.q, wU); gyN = mix(mix(mix(GR0, GRUN.g, k), GACR.g, wA), mix(-0.12, 0.52, ramp(s3, 0.12, 0.4)), wS);
       if (cut > 0) {      // (the stroke: her arm and the glaive both swing in the one flat plane of the cut, the edge of the blade leading)
         worldQ(A.upper, QU); LW(A.upper, SW.copy(SHR)); d = v1.copy(SW).sub(PW).dot(NW); v2.copy(SW).addScaledVector(NW, -d); ro = Math.sqrt(Math.max(0.01, ARM * ARM * SA * SA - d * d));
         pa = crom(PHA, t, 1, o3)[0]; pg = crom(PHG, t, 1, o3)[0];
@@ -8507,7 +8515,8 @@
       v3.set(0, gyN, 0).applyQuaternion(glaive.quaternion).add(glaive.position).sub(SHR); if (t > 0.25 && t < T_SINK - 0.25 && Math.abs(v3.length() - ARM) > M.grip) { M.grip = Math.abs(v3.length() - ARM); M.gripT = t; } v3.normalize();
       A.armR.quaternion.setFromUnitVectors(DN, v3); k = Math.max(1 - ramp(t, 0.04, 0.3), ramp(t, T_SINK - 0.15, T_SINK + 0.25)); if (k > 0) A.armR.quaternion.slerp(QR0, k);
       v3.set(0, gyN - 0.42, 0).applyQuaternion(glaive.quaternion).add(glaive.position).sub(SHL).normalize(); q1.setFromUnitVectors(DN, v3);
-      q2.setFromUnitVectors(DN, v4.set(0.5 + 0.3 * sp, -0.8 + 0.5 * sp + 0.6 * brace, -0.3 * run * Math.sin(ph) - 0.5 * brace).normalize()); k = ramp(t, 0.1, 0.4) * (1 - ramp(t, T_SINK - 0.2, T_SINK + 0.3));
+      q2.setFromUnitVectors(DN, v4.set(0.5 + 0.3 * sp, -0.8 + 0.5 * sp, -0.3 * run * Math.sin(ph)).normalize());
+      q2.slerp(q3.setFromUnitVectors(DN, v4.set(0.3, -0.2, 0.9).normalize()), ramp(t, J3B - 0.1, J3B + 0.08) * (1 - aft)).slerp(q3.setFromUnitVectors(DN, v4.set(0.7, -0.4, -0.55).normalize()), ramp(t, T_S0 - 0.02, T_S1 + 0.04) * (1 - aft)); k = ramp(t, 0.1, 0.4) * (1 - ramp(t, T_SINK - 0.2, T_SINK + 0.3));
       A.armL.quaternion.copy(QL0).slerp(q2, k).slerp(q1, wA);
       if (fl || tw) { _box.setFromObject(aBody); if (_box.min.y - BT < M.lowQ) { M.lowQ = _box.min.y - BT; M.lowQT = t; } }
     }
@@ -8688,7 +8697,7 @@
 
     var c = beginCine(att, vic, { x: ax.x, z: ax.z }, DUR, function (sv) { return [{ px: sv.mx, py: 1.5, pz: sv.mz + 3, lx: sv.mx, ly: 0.9, lz: sv.mz }, { px: sv.mx, py: 1.5, pz: sv.mz + 3, lx: sv.mx, ly: 0.9, lz: sv.mz }, { px: sv.mx, py: 1.5, pz: sv.mz + 3, lx: sv.mx, ly: 0.9, lz: sv.mz }]; });
     c.vicFree = true; c.place = function () {}; c.cutAB = [[0, 0]]; c.cutBC = [[0, 0]]; c.camW = [[0, 1], [DUR - 0.6, 1], [DUR, 0]];
-    c.speed = [[0, 1], [R1 + 0.14, 1], [R1 + 0.2, 0.35], [0.72, 0.35], [0.8, 1], [J2A + 0.08, 1], [J2A + 0.13, 0.4], [J2B - 0.12, 0.4], [J2B - 0.04, 1], [J3A + 0.08, 1], [J3A + 0.14, 0.4], [J3B - 0.1, 0.4], [J3B, 1], [T_S0 + 0.01, 1], [T_S0 + 0.04, 0.16], [T_S1, 0.16], [T_S1 + 0.1, 0.5], [T_SL - 0.1, 0.6], [T_SL + 0.1, 1]];
+    c.speed = [[0, 1], [R1 + 0.14, 1], [R1 + 0.2, 0.35], [0.72, 0.35], [0.8, 1], [J2A + 0.08, 1], [J2A + 0.13, 0.4], [J2B - 0.12, 0.4], [J2B - 0.04, 1], [J3A + 0.08, 1], [J3A + 0.14, 0.4], [J3B - 0.1, 0.4], [J3B - 0.02, 0.55], [J3B + 0.06, 0.8], [T_C - 0.04, 0.8], [T_C - 0.012, 0.2], [T_S1 - 0.02, 0.2], [T_S1 + 0.1, 0.5], [T_SL - 0.1, 0.6], [T_SL + 0.1, 1]];
     function at(t, fn) { c.events.push({ t: t, fn: fn }); }
     function span(t0, t1, fn) { c.spans.push({ t0: t0, t1: t1, fn: fn }); }
     var KC = 1 + (c.ds - 1) * 0.6, camNow = { p: new THREE.Vector3(), l: new THREE.Vector3() };
@@ -8739,7 +8748,7 @@
       var t = c.t, i, d;
       poseAll(t);
       if (t >= T_S0 && t <= T_S1) {      // (the blade: how far it is off the flat of the cut, and how near it comes to the middle of him)
-        for (i = 0; i <= 4; i++) { LW(glaive, v1.set(0, 0.98 + 0.14 * i, 0.03)); M.pl = Math.max(M.pl, Math.abs(v2.copy(v1).sub(PW).dot(NW))); M.reach = Math.min(M.reach, v1.distanceTo(PW)); }
+        for (i = 0; i <= 8; i++) { LW(glaive, v1.set(0, 0.98 + 0.07 * i, 0.03)); M.pl = Math.max(M.pl, Math.abs(v2.copy(v1).sub(PW).dot(NW))); M.reach = Math.min(M.reach, v1.distanceTo(PW)); }
       }
       M.ed = Math.max(M.ed, Math.abs(att.position.x), Math.abs(att.position.z)); if (UPc && t < T_SINK) M.ed = Math.max(M.ed, Math.abs(UPc.position.x), Math.abs(UPc.position.z));
       if (t > T_SINK) BK.sink(lin(t, T_SINK, T_SINK + 0.7));
@@ -29852,6 +29861,364 @@
   execZeusHarpyThunderhead.title = 'Thunderhead';
   execZeusHarpyThunderhead.gap = function (to, dir, dist) { return Math.min(dist, 1.6); };      // (he does it from where he stands)
   ARMY_EXEC.gkgb = [execZeusHarpyThunderhead];
+  // GREEK KING x GREEK ROOK: "Riddled". Zeus comes on at a walk, and does not hurry. The thunderbolt he carries goes out in his hand, and there is lightning in both his fists instead:
+  // out of each in turn he draws a bolt, and throws it. The cyclops stands roaring with his club up and his chest bare to it. Each one goes in at the front of him and out at the back,
+  // and leaves a burnt round hole that the day shows through: chest, belly, chest, belly. The club goes out of his hand; he is down on one knee, then on both. The last goes through
+  // the middle of his chest. He kneels a moment, and falls on his face, smoking. Zeus walks on to where he stood, and a new stroke comes down under his hand.
+  // One camera all the way: over Zeus's shoulder, looking down the line of the bolts at the cyclops; up, and down on to him when he has fallen.
+  // (The holes are real ones, made as the one in "Smitten" is: the pieces of his chest and belly that a bolt passes through are not drawn where its hole is - a mask over the mouth of
+  // each hole marks the stencil buffer - and a burnt tunnel is drawn inside. If the canvas has no stencil buffer, a black disc is painted front and back instead.)
+  // (l, u, a): to the left of Zeus's line, up off the board, along his line; the nought of it the middle of the cyclops's square, where Zeus ends.
+  function execZeusCyclopsRiddled(att, vic, dir0, done) {
+    var PI = Math.PI, A = att.userData, V = vic.userData, U = V.upper, vBody = U.parent, aBody = A.upper.parent, staff = A.bolt, SA = att.scale.x, SV = vic.scale.x, BT = BOARD_TOP, ZC = A.Z, club = V.club;
+    var standA = att.children[0], standV = vic.children[0], vx0 = vic.position.x, vz0 = vic.position.z, A0 = -2.7, STEP = 0.11, NB = 6, VB = 18, BL = 0.85, seed = 51787, CS = 1;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    // (when each bolt leaves his hand)
+    var RS = [0.95, 1.51, 2.07, 2.63, 3.19, 4.0], HS = [9, 9, 9, 9, 9, 9], OPN = [9, 9, 9, 9, 9, 9], T_F0 = 9, T_F1 = 10, T_SINK = 11, T_W0 = 12, T_W1 = 13, DUR = 14;
+    // (the way he comes: as near the way he was coming as leaves the board under all of it, and the fewest in the way)
+    var ax = (function () {
+      var best = null, bs = 1e9, n, an, cx, cz, lx, lz, sc, i, f, a, l, dl = Math.sqrt(dir0.x * dir0.x + dir0.z * dir0.z) || 1;
+      function off(l2, a2, m) { return Math.max(0, Math.abs(vx0 + lx * l2 + cx * a2) - m) + Math.max(0, Math.abs(vz0 + lz * l2 + cz * a2) - m); }
+      for (n = 0; n < 24; n++) {
+        an = n * PI / 12; cx = Math.sin(an); cz = Math.cos(an); lx = cz; lz = -cx;
+        sc = Math.acos(Math.max(-1, Math.min(1, (cx * dir0.x + cz * dir0.z) / dl))) + 40 * (off(0, A0 - 0.3, 3.8) + off(0.45, -1.9, 3.75) + off(-0.45, -1.9, 3.75));
+        for (i = 0; i < fighters.length; i++) {
+          f = fighters[i]; if (f === att || f === vic) continue;
+          a = (f.position.x - vx0) * cx + (f.position.z - vz0) * cz; l = (f.position.x - vx0) * lx + (f.position.z - vz0) * lz;
+          if (a > A0 - 0.5 && a < 1.6 && Math.abs(l) < 0.9) sc += 0.3;
+        }
+        if (sc < bs) { bs = sc; best = { x: cx, z: cz }; }
+      }
+      return best;
+    })();
+    var lf = { x: ax.z, z: -ax.x }, yawA = Math.atan2(ax.x, ax.z), yawV = yawA + PI;
+    // (how far back he can be driven before the edge of the board)
+    var STG = (function () { var r = 0; while (r < 0.35 && Math.abs(vx0 + ax.x * (r + 0.45)) < 3.8 && Math.abs(vz0 + ax.z * (r + 0.45)) < 3.8) r += 0.05; return r; })();
+    var XAX = new THREE.Vector3(1, 0, 0), YAX = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1), DN = new THREE.Vector3(0, -1, 0);
+    var v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), v6 = new THREE.Vector3(), v7 = new THREE.Vector3(), v8 = new THREE.Vector3(), v9 = new THREE.Vector3();
+    var i1 = new THREE.Vector3(), i2 = new THREE.Vector3(), f1 = new THREE.Vector3(), f2 = new THREE.Vector3(), f3 = new THREE.Vector3(), w1 = new THREE.Vector3(), w2 = new THREE.Vector3(), w3 = new THREE.Vector3(), w4 = new THREE.Vector3(), w5 = new THREE.Vector3(), w6 = new THREE.Vector3();
+    var q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), q4 = new THREE.Quaternion(), iq1 = new THREE.Quaternion(), iq2 = new THREE.Quaternion(), iq3 = new THREE.Quaternion(), fq = new THREE.Quaternion(), QA = new THREE.Quaternion(), QV = new THREE.Quaternion(), QUA = new THREE.Quaternion(), QUV = new THREE.Quaternion(), QYA = new THREE.Quaternion().setFromAxisAngle(YAX, yawA);
+    function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+    function clamp01(x) { return Math.min(1, Math.max(0, x)); }
+    function ramp(t, a, b) { return smooth(clamp01((t - a) / (b - a))); }
+    function lin(t, a, b) { return clamp01((t - a) / (b - a)); }
+    function hp(t, a, b, c2, d) { return ramp(t, a, b) * (1 - ramp(t, c2, d)); }      // (up, held, and down again)
+    function bump(tau, d) { return tau > 0 && tau < d ? Math.sin(PI * tau / d) : 0; }
+    function mix(a, b, k) { return a + (b - a) * k; }
+    function qTo(a, b, out) { if (a.dot(b) < -0.9995) { v9.set(1, 0, 0); if (Math.abs(a.x) > 0.8) v9.set(0, 0, 1); v8.crossVectors(a, v9).normalize(); return out.setFromAxisAngle(v8, PI); } return out.setFromUnitVectors(a, b); }
+    function slerpDir(a, b, k, out) { var d = clamp(a.dot(b), -0.9995, 1), th = Math.acos(d), s = Math.sin(th); if (th < 1e-4 || k >= 1) return out.copy(b); if (k <= 0) return out.copy(a); v9.copy(b).multiplyScalar(Math.sin(k * th) / s); return out.copy(a).multiplyScalar(Math.sin((1 - k) * th) / s).add(v9).normalize(); }
+    function frameQ(q, axl, a, zh, fl) {      // the turn that lays a part's own axis (axl) along a, and its own front (fl: or else the way it faces) as near zh as that allows
+      var z0, d, s;
+      qTo(axl, a, q); z0 = f1.copy(fl || ZAX).applyQuaternion(q);
+      d = zh.dot(a); f2.set(zh.x - a.x * d, zh.y - a.y * d, zh.z - a.z * d); if (f2.length() < 1e-4) return q; f2.normalize();
+      f3.crossVectors(z0, f2); s = f3.dot(a); d = clamp(z0.dot(f2), -1, 1);
+      return q.premultiply(fq.setFromAxisAngle(a, Math.atan2(s, d)));
+    }
+    function armIK(pq, arm, elb, T, zh, L1, L2) {      // an arm (hanging from a part turned pq, as the world sees it) with its hand at T, the inside of its elbow facing zh; it gives back how far short it is
+      var d, R, al, k;
+      arm.parent.localToWorld(i1.copy(arm.position)); i2.copy(T).sub(i1); d = i2.length(); R = clamp(d, Math.abs(L1 - L2) + 0.02, (L1 + L2) * 0.995); i2.multiplyScalar(1 / Math.max(1e-6, d));
+      al = Math.acos(clamp((L1 * L1 + R * R - L2 * L2) / (2 * L1 * R), -1, 1)); k = PI - Math.acos(clamp((L1 * L1 + L2 * L2 - R * R) / (2 * L1 * L2), -1, 1));
+      frameQ(iq1, DN, i2, zh).multiply(iq2.setFromAxisAngle(XAX, al)); arm.quaternion.copy(iq3.copy(pq).invert().multiply(iq1)); elb.quaternion.setFromAxisAngle(XAX, -k);
+      return Math.abs(d - R);
+    }
+    function legIK(pq, leg, knee, T, fw, L1, L2) {      // a leg, the same: its ankle at T, its knee going the way fw
+      var d, R, al, k;
+      leg.parent.localToWorld(i1.copy(leg.position)); i2.copy(T).sub(i1); d = i2.length(); R = clamp(d, Math.abs(L1 - L2) + 0.01, (L1 + L2) * 0.998); i2.multiplyScalar(1 / Math.max(1e-6, d));
+      al = Math.acos(clamp((L1 * L1 + R * R - L2 * L2) / (2 * L1 * R), -1, 1)); k = PI - Math.acos(clamp((L1 * L1 + L2 * L2 - R * R) / (2 * L1 * L2), -1, 1));
+      frameQ(iq1, DN, i2, fw).multiply(iq2.setFromAxisAngle(XAX, -al)); leg.quaternion.copy(iq3.copy(pq).invert().multiply(iq1)); knee.quaternion.setFromAxisAngle(XAX, k);
+      return Math.abs(d - R);
+    }
+    function crom(K, u, n, out) {      // a smooth line through a list of [when, ...n numbers]
+      var j = 0, i, s, a, b, cc, d2, m1, m2, h, sq, sc;
+      while (j < K.length - 2 && K[j + 1][0] < u) j++;
+      h = K[j + 1][0] - K[j][0]; s = clamp((u - K[j][0]) / h, 0, 1); sq = s * s; sc = sq * s;
+      for (i = 1; i <= n; i++) {
+        a = K[Math.max(0, j - 1)][i]; b = K[j][i]; cc = K[j + 1][i]; d2 = K[Math.min(K.length - 1, j + 2)][i];
+        m1 = j > 0 ? (cc - a) / (K[j + 1][0] - K[j - 1][0]) * h : (cc - b); m2 = j < K.length - 2 ? (d2 - b) / (K[j + 2][0] - K[j][0]) * h : (cc - b);
+        if ((cc - b) * m1 <= 0) m1 = 0; if ((cc - b) * m2 <= 0) m2 = 0;      // (never back past a place it is to stop at)
+        out[i - 1] = (2 * sc - 3 * sq + 1) * b + (sc - 2 * sq + s) * m1 + (-2 * sc + 3 * sq) * cc + (sc - sq) * m2;
+      }
+      return out;
+    }
+    function HW(l, u, a, out) { return out.set(vx0 + lf.x * l + ax.x * a, BT + u, vz0 + lf.z * l + ax.z * a); }
+    function DW(l, u, a, out) { return out.set(lf.x * l + ax.x * a, u, lf.z * l + ax.z * a); }      // (a way, not a place)
+    function onBoard(l, a, m) { return Math.abs(vx0 + lf.x * l + ax.x * a) <= m && Math.abs(vz0 + lf.z * l + ax.z * a) <= m; }
+    function LW(o, v) { o.updateWorldMatrix(true, false); return o.localToWorld(v); }
+    function worldQ(o, out) { out.set(0, 0, 0, 1); while (o && o !== board) { out.premultiply(o.quaternion); o = o.parent; } return out; }
+    function basic(hex, op, extra) { var p = { color: hex }, k; if (op !== undefined && op < 1) { p.transparent = true; p.opacity = op; p.depthWrite = false; } for (k in (extra || {})) p[k] = extra[k]; return new THREE.MeshBasicMaterial(p); }
+    function hexMix(m3, a, b, k) { var r = (a >> 16 & 255), gg = (a >> 8 & 255), bb = (a & 255); m3.color.setRGB((r + ((b >> 16 & 255) - r) * k) / 255, (gg + ((b >> 8 & 255) - gg) * k) / 255, (bb + ((b & 255) - bb) * k) / 255); }
+    function seg(msh, a, b) { v1.copy(b).sub(a); var L = Math.max(0.001, v1.length()); msh.quaternion.setFromUnitVectors(YAX, v1.multiplyScalar(1 / L)); msh.position.copy(a).add(b).multiplyScalar(0.5); msh.scale.set(1, L, 1); }
+    var KEEP = []; att.traverse(function (n) { KEEP.push([n, n.position.clone(), n.quaternion.clone(), n.scale.clone()]); });
+    var M = { off: 0, clr: 9, lowZ: 9, lowV: 9, ed: 0 }, o3 = [0, 0, 0];
+    var QR0 = A.armR.quaternion.clone(), QL0 = A.armL.quaternion.clone(), capeX = A.cape.rotation.x, upX0 = A.upper.rotation.x, hdX0 = A.head.rotation.x, ST0 = { p: staff.position.clone(), q: staff.quaternion.clone(), s: staff.scale.clone() };
+
+    // ---------------- Zeus ----------------
+    // (each arm in turn: the lightning gathered in it, out at his side; back and up; thrown; and through. s: +1 his left, -1 his right)
+    function hand(i) { return i % 2 ? -1 : 1; }
+    function armKeys(s) {
+      var K = [[0, s * 0.2, -0.95, 0.15]], i, R;
+      for (i = 0; i < NB; i++) if (hand(i) === s) { R = RS[i]; K.push([Math.max(0.3, R - 0.85), s * 0.8, 0.0, 0.5], [R - 0.45, s * 0.75, 0.15, 0.45], [R - 0.15, s * 0.42, 0.8, -0.42], [R, s * 0.1, 0.22, 0.97], [R + 0.16, -s * 0.12, -0.5, 0.86]); }
+      K.push([RS[NB - 1] + 0.9, s * 0.2, -0.95, 0.2], [20, s * 0.2, -0.95, 0.2]);
+      K.sort(function (p, q) { return p[0] - q[0]; });
+      return K;
+    }
+    var KAL = armKeys(1), KAR = armKeys(-1), UYK = [[0, 0]], UXK = [[0, 0]];
+    (function () { var i; for (i = 0; i < NB; i++) { UYK.push([RS[i] - 0.15, 0.42 * hand(i)], [RS[i] + 0.09, -0.36 * hand(i)]); UXK.push([RS[i] - 0.15, -0.14], [RS[i] + 0.06, 0.2]); } UYK.push([RS[NB - 1] + 0.8, 0], [20, 0]); UXK.push([RS[NB - 1] + 0.8, 0], [20, 0]); })();
+    function za(t) {      // (where he is along his line: a pace with each bolt, taken as he draws it back; and then on to the square)
+      var z = A0, i; for (i = 0; i < NB; i++) z += STEP * smooth(lin(t, RS[i] - 0.42, RS[i] - 0.04));
+      return mix(z, 0, smooth(lin(t, T_W0, T_W1)));
+    }
+    function poseZ(t) {
+      var sunk = ramp(t, 0.02, 0.22) * (1 - ramp(t, DUR - 0.45, DUR - 0.08)), z = za(t), i, st = 0, w, lo, uy, ux, k, wk = lin(t, T_W0, T_W1), end = ramp(t, T_W1 - 0.25, T_W1 + 0.2);
+      for (i = 0; i < NB; i++) { w = lin(t, RS[i] - 0.42, RS[i] - 0.04); if (w > 0 && w < 1) st += Math.sin(w * PI) * hand(i); }
+      if (wk > 0 && wk < 1) st += Math.sin(wk * PI * 4) * 1.3 * Math.min(1, wk * 6, (1 - wk) * 6);
+      standA.scale.y = Math.max(0.01, 1 - sunk); standA.position.y = 0.035 * standA.scale.y; standA.visible = sunk < 0.98;
+      HW(0, 0, z, v1); att.position.set(v1.x, BT, v1.z); att.rotation.set(0, yawA, 0);
+      A.legs[0].rotation.set(0.3 * st, 0, 0); A.legs[1].rotation.set(-0.3 * st, 0, 0);
+      uy = crom(UYK, t, 1, o3)[0]; ux = crom(UXK, t, 1, o3)[0];
+      A.upper.rotation.set(upX0 + ux, uy, 0); A.head.rotation.set(hdX0 - ux * 0.7, -uy * 0.85, 0); A.cape.rotation.x = capeX + 0.1 * Math.abs(st) + 0.12 * Math.max(0, ux);
+      crom(KAL, t, 3, o3); A.armL.quaternion.setFromUnitVectors(DN, v1.set(o3[0], o3[1], o3[2]).normalize());
+      crom(KAR, t, 3, o3); A.armR.quaternion.setFromUnitVectors(DN, v1.set(o3[0], o3[1], o3[2]).normalize());
+      k = Math.max(1 - ramp(t, 0.05, 0.4), end); if (k > 0) { A.armR.quaternion.slerp(QR0, k); A.armL.quaternion.slerp(QL0, k); }
+      att.updateWorldMatrix(true, true); _box.setFromObject(A.legs[0]); lo = _box.min.y; _box.setFromObject(A.legs[1]); lo = Math.min(lo, _box.min.y);
+      att.position.y += BT + 0.003 + 0.07 * SA * (1 - sunk) - lo; att.updateWorldMatrix(true, true); M.lowZ = Math.min(M.lowZ, 0.003 + 0.07 * SA * (1 - sunk));
+      // (the thunderbolt he carries: gone into his hand at the start; and a new one down under it at the end)
+      k = ramp(t, 0.08, 0.42); w = ramp(t, T_W1 - 0.05, T_W1 + 0.16);
+      staff.visible = k < 0.98 || w > 0.02; staff.scale.copy(ST0.s).multiplyScalar(Math.max(0.02, w > 0.02 ? w : 1 - k)); staff.position.copy(ST0.p); if (w <= 0.02) staff.position.y += 0.75 * k;
+    }
+    function fistW(i, out) { return LW(hand(i) > 0 ? A.armL : A.armR, out.set(0, -0.42, 0)); }
+
+    // ---------------- The cyclops ----------------
+    // (where each bolt goes through him, in his own upper body: across him, and up from his hips)
+    var TG = [[-0.17, 0.58], [0.16, 0.3], [0.17, 0.58], [-0.16, 0.3], [0.0, 0.42], [0.0, 0.62]].map(function (e) { return new THREE.Vector3(e[0], e[1], 0.02); });
+    var SBW = [0.3, 0.2, 0.25, 0.25, 0, 0], SLW = [0.08, 0.14, 0.14, 0.2, 0.24, 0.2], JSD = [-1, 1, 1, -1, 0, 0], clubFree = null, CLB = new THREE.Vector3(), CLQ = new THREE.Quaternion(), KNA = 0, fellAt = 9;
+    function jolt(t, i) { var u = t - HS[i] - 0.05; return u > 0 ? Math.min(1, u / 0.06) * Math.exp(-u / 0.22) : 0; }
+    function poseC(t) {
+      var sunk = ramp(t, 0.02, 0.22), i, sb = 0, sl = 0, jt = 0, jy = 0, roar = hp(t, 0.1, 0.5, RS[0], HS[0] + 0.2), K1 = ramp(t, HS[3] + 0.05, HS[3] + 0.55), K2 = ramp(t, HS[4] + 0.05, HS[4] + 0.55), down = ramp(t, HS[2] + 0.02, HS[2] + 0.55);
+      var fk = lin(t, T_F0, T_F1), be = (PI / 2 - 0.04) * Math.pow(fk, 2.3) - 0.05 * bump(t - T_F1, 0.25), fs = smooth(lin(t, T_F0 + 0.15, T_F1 - 0.05)), last = ramp(t, HS[5], HS[5] + 0.4), lo, k, hot;
+      for (i = 0; i < NB; i++) { sb += SBW[i] * ramp(t, HS[i] + 0.03, HS[i] + 0.33); sl += SLW[i] * ramp(t, HS[i] + 0.05, HS[i] + 0.5); k = jolt(t, i); jt += k; jy += k * JSD[i]; }
+      standV.scale.y = Math.max(0.01, 1 - sunk); standV.position.y = 0.035 * standV.scale.y; standV.visible = sunk < 0.98;
+      HW(0, 0, STG * sb, v1); vic.position.set(v1.x, BT, v1.z);
+      q1.setFromAxisAngle(YAX, yawV).multiply(q2.setFromAxisAngle(XAX, be)); vic.quaternion.copy(q1);
+      // (his legs: braced; sagging; one knee down, and then the other; and out behind him as he goes over)
+      V.legs[0].rotation.set(mix(mix(-0.3 * sl, -0.15, K1), 0.12, fs), 0, -0.06); V.legs[0].userData.knee.rotation.x = mix(mix(0.6 * sl, 1.75, K1), 0.2, fs);
+      V.legs[1].rotation.set(mix(mix(mix(-0.3 * sl, -1.1, K1), -0.15, K2), 0.12, fs), 0, 0.06); V.legs[1].userData.knee.rotation.x = mix(mix(mix(0.6 * sl, 1.3, K1), 1.75, K2), 0.2, fs);
+      vBody.position.y = 0.07; vBody.rotation.set(0, 0, 0);
+      U.rotation.set(0.1 + 0.08 * roar - 0.2 * jt + 0.32 * sl * (1 - 0.6 * last) - 0.12 * fs, 0.12 * jy, 0.05 * jy);
+      V.head.rotation.set(-0.3 * roar - 0.25 * jt + 0.45 * sl * (1 - last) - 0.3 * last * (1 - fs) + 0.25 * fs, 0.1 * jy, 0);
+      // (his arms: the club up over his head, the other flung wide; then both let fall)
+      V.armR.rotation.set(mix(mix(-0.25, -2.55, ramp(t, 0.1, 0.5)), 0.15, down) + 0.3 * jt - 1.0 * fs, 0, mix(mix(-0.02, -0.55, ramp(t, 0.1, 0.5)), -0.16, down) - 0.25 * jt - 0.4 * fs); V.armR.userData.elbow.rotation.x = mix(mix(-2.12, -0.75, ramp(t, 0.1, 0.5)), -0.3, down) - 0.5 * fs;
+      V.armL.rotation.set(mix(0.08, -0.35, ramp(t, 0.1, 0.5)) * (1 - down) + 0.1 * down + 0.2 * jt - 1.1 * fs, 0, mix(mix(0.06, 1.15, ramp(t, 0.1, 0.5)), 0.14, ramp(t, HS[3], HS[3] + 0.6)) + 0.25 * jt + 0.45 * fs); V.armL.userData.elbow.rotation.x = mix(-0.3, -0.6, roar) - 0.4 * fs;
+      // (the board under him: under his feet and knees; and, as he goes over, under all of him, his knees where they were)
+      vic.updateWorldMatrix(true, true);
+      if (fk > 0) { LW(V.legs[0].userData.knee, v1.set(0, 0, 0)); LW(V.legs[1].userData.knee, v2.set(0, 0, 0)); k = ((v1.x + v2.x) / 2 - vx0) * ax.x + ((v1.z + v2.z) / 2 - vz0) * ax.z; vic.position.x += ax.x * (KNA - k); vic.position.z += ax.z * (KNA - k); vic.updateWorldMatrix(true, true); _box.setFromObject(vBody); lo = _box.min.y; }
+      else { _box.setFromObject(V.legs[0]); lo = _box.min.y; _box.setFromObject(V.legs[1]); lo = Math.min(lo, _box.min.y); }
+      vic.position.y += BT + 0.003 + 0.07 * SV * (1 - sunk) - lo; vic.updateWorldMatrix(true, true);
+      // (his club: out of his hand, and down beside him)
+      if (t >= HS[2] + 0.12) {
+        if (!clubFree) { board.attach(club); clubFree = { p: club.position.clone(), q: club.quaternion.clone() }; HW(-0.75, 0.1, STG + 0.35, CLB); CLQ.setFromAxisAngle(ZAX, PI / 2).premultiply(q1.setFromAxisAngle(YAX, yawV + 0.5)); }
+        k = lin(t, HS[2] + 0.12, HS[2] + 0.6); club.position.set(mix(clubFree.p.x, CLB.x, k), mix(clubFree.p.y, CLB.y, k * k) + 0.05 * bump(t - HS[2] - 0.6, 0.18), mix(clubFree.p.z, CLB.z, k)); club.quaternion.copy(clubFree.q).slerp(CLQ, Math.min(1, k * 1.3));
+        club.updateWorldMatrix(true, true); _box.setFromObject(club); if (_box.min.y < BT + 0.003) club.position.y += BT + 0.003 - _box.min.y;
+        if (t > T_SINK) dwindle(club, 1 - smooth(lin(t, T_SINK, T_SINK + 0.7)));
+      }
+      if (t > T_SINK) dwindle(vic, 1 - smooth(lin(t, T_SINK, T_SINK + 0.7)));
+    }
+
+    // ---------------- The holes through him ----------------
+    // Each is found on him as he stands when its bolt arrives: along the bolt's line, and along lines beside it, a point is walked in from outside till it is inside one of the
+    // pieces of his chest or belly: that is where the surface is, and the edge of the hole, the scorching round it and the mask are laid there.
+    var HR = 0.062, HN = 16, prims = [], punched = [], HOLES = [], STN = true, sootK = 0, tV = new THREE.Vector3(), bV = new THREE.Vector3();
+    var charM = basic(0x0b0807, 1, { side: THREE.DoubleSide }), sootM = basic(0x17100c, 0.55, { side: THREE.DoubleSide }), maskM = null;
+    try { STN = renderer.getContext().getContextAttributes().stencil !== false; } catch (err) { STN = true; }
+    maskM = STN ? new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }) : basic(0x050303);
+    if (STN) { maskM.stencilWrite = true; maskM.stencilRef = 1; maskM.stencilFunc = THREE.AlwaysStencilFunc || 519; maskM.stencilZPass = THREE.ReplaceStencilOp || 7681; }
+    U.children.forEach(function (o) { var gq; if (!o.isMesh || !o.geometry || !o.geometry.parameters) return; gq = o.geometry.parameters; if (gq.width === undefined && (gq.radiusTop === undefined || gq.height === undefined)) return; prims.push({ m: o, gp: gq, qi: o.quaternion.clone().invert(), box: gq.width !== undefined, on: false, near: false }); });
+    function inPrim(e, pt) { var x, y, z, r, n, sec, ph; v8.copy(pt).sub(e.m.position).applyQuaternion(e.qi); x = v8.x / e.m.scale.x; y = v8.y / e.m.scale.y; z = v8.z / e.m.scale.z;
+      if (e.box) return Math.abs(x) <= e.gp.width / 2 && Math.abs(y) <= e.gp.height / 2 && Math.abs(z) <= e.gp.depth / 2;
+      if (Math.abs(y) > e.gp.height / 2) return false; r = e.gp.radiusBottom + (e.gp.radiusTop - e.gp.radiusBottom) * (y / e.gp.height + 0.5); n = e.gp.radialSegments || 8; sec = 2 * PI / n; ph = Math.atan2(x, z); ph = ((ph % sec) + sec) % sec - sec / 2;
+      return Math.sqrt(x * x + z * z) <= r * Math.cos(sec / 2) / Math.cos(ph); }
+    function makeHole(TGT, aL, idx) {
+      var H = { parts: [], tubeM: basic(0xffd9a0), emberM: basic(0xffc070, 1, { side: THREE.DoubleSide }), EwL: new THREE.Vector3(), XwL: new THREE.Vector3(), on: false, t0: 9, hit: [], sf: 0, sb: 0 };
+      var e1L = new THREE.Vector3().crossVectors(YAX, aL).normalize(), e2L = new THREE.Vector3().crossVectors(aL, e1L).normalize(), p = tV, b = bV, i, j, k, m, s, c0, jag = [], sF = [], sB = [], P, I, RNG = 0.5;
+      prims.forEach(function (e) { var gq = e.gp; v1.copy(e.m.position).sub(TGT); v2.copy(aL).multiplyScalar(clamp(v1.dot(aL), -RNG, RNG)); e.near = v1.sub(v2).length() <= (e.box ? 0.5 * Math.sqrt(gq.width * gq.width + gq.height * gq.height + gq.depth * gq.depth) : Math.sqrt(Math.pow(Math.max(gq.radiusTop, gq.radiusBottom), 2) + gq.height * gq.height / 4)) + 0.14; e.hit = false; });
+      function solid(pt, all) { var n; for (n = 0; n < prims.length; n++) if (prims[n].near && (all || prims[n].hit) && inPrim(prims[n], pt)) return true; return false; }
+      function walk(bp, sgn, all) {      // from outside, along the line through bp: how far along it the surface is (or null, if the line misses him)
+        var s0 = -RNG * sgn, n, a, c, mm, st = 0.008, N = Math.ceil(2 * RNG / st);
+        for (n = 0; n <= N; n++) { s = s0 + sgn * st * n; if (solid(p.copy(bp).addScaledVector(aL, s), all)) break; }
+        if (n > N) return null; if (n === 0) return s;
+        a = s - sgn * st; c = s; for (n = 0; n < 9; n++) { mm = (a + c) / 2; if (solid(p.copy(bp).addScaledVector(aL, mm), all)) c = mm; else a = mm; } return c;
+      }
+      function base(rad, ang) { return b.copy(TGT).addScaledVector(e1L, rad * Math.cos(ang)).addScaledVector(e2L, rad * Math.sin(ang)); }
+      // which pieces of him it goes through
+      prims.forEach(function (e) { var n, r, a2; if (!e.near) return; for (s = -RNG; s <= RNG && !e.hit; s += 0.01) for (r = 0; r < 3 && !e.hit; r++) for (n = 0; n < (r ? 8 : 1); n++) { a2 = n * PI / 4; p.copy(TGT).addScaledVector(aL, s).addScaledVector(e1L, HR * r * 0.5 * Math.cos(a2)).addScaledVector(e2L, HR * r * 0.5 * Math.sin(a2)); if (inPrim(e, p)) { e.hit = true; e.on = true; break; } } });
+      c0 = [walk(base(0, 0), 1, false), walk(base(0, 0), -1, false)]; if (c0[0] === null) c0 = [-0.3, 0.3];
+      H.sf = c0[0]; H.sb = c0[1]; H.hit = prims.filter(function (e) { return e.hit; }).map(function (e) { return (e.box ? 'box' + e.gp.width + 'x' + e.gp.height : 'drum' + e.gp.radiusTop) + '@' + e.m.position.y.toFixed(2); });
+      H.EwL.copy(TGT).addScaledVector(aL, c0[0]); H.XwL.copy(TGT).addScaledVector(aL, c0[1]);
+      for (i = 0; i < HN; i++) jag.push([0.032 + 0.028 * rnd(), 0.024 + 0.034 * rnd()]);
+      function mk(P2, I2, material, order, cull) { var gq = new THREE.BufferGeometry(), o; gq.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P2), 3)); gq.setIndex(I2); o = new THREE.Mesh(gq, material); o.visible = false; o.renderOrder = order; o.userData.cull = !!cull; o.frustumCulled = false; U.add(o); H.parts.push(o); return o; }
+      function tri(P2, I2, a, bb, cc, want) {      // (wound so that it faces the way asked)
+        v1.set(P2[bb * 3] - P2[a * 3], P2[bb * 3 + 1] - P2[a * 3 + 1], P2[bb * 3 + 2] - P2[a * 3 + 2]); v2.set(P2[cc * 3] - P2[a * 3], P2[cc * 3 + 1] - P2[a * 3 + 1], P2[cc * 3 + 2] - P2[a * 3 + 2]); v3.crossVectors(v1, v2);
+        if (v3.dot(want) >= 0) I2.push(a, bb, cc); else I2.push(a, cc, bb); }
+      function put(P2, pt) { P2.push(pt.x, pt.y, pt.z); }
+      [1, -1].forEach(function (sgn, side) {      // the front of him, then the back
+        var out = new THREE.Vector3().copy(aL).multiplyScalar(-sgn), n, a2, sv, ringS = [], Pm = [], Im = [], Pc = [], Ic = [], Pe = [], Ie = [], Ps = [], Is = [];
+        // the mask: a fan over the mouth of the hole, lying on the surface
+        put(Pm, p.copy(TGT).addScaledVector(aL, c0[side]).addScaledVector(out, 0.002));
+        for (n = 0; n < HN; n++) { a2 = n / HN * 2 * PI; sv = walk(base(HR, a2), sgn, false); if (sv === null) sv = c0[side]; ringS.push(sv); put(Pm, p.copy(base(HR, a2)).addScaledVector(aL, sv).addScaledVector(out, 0.002)); }
+        for (n = 0; n < HN; n++) tri(Pm, Im, 0, 1 + n, 1 + (n + 1) % HN, out);
+        mk(Pm, Im, maskM, 1, true);
+        (side ? sB : sF).push.apply(side ? sB : sF, ringS);
+        // round it: burnt black, out to a ragged edge; a glowing lip; and soot beyond
+        function rimPts(P2, rad, lift, n2) { var a3 = n2 / HN * 2 * PI, s2 = walk(base(rad, a3), sgn, true); if (s2 === null || Math.abs(s2 - ringS[n2]) > 0.08) s2 = ringS[n2] + sgn * 0.02; put(P2, p.copy(base(rad, a3)).addScaledVector(aL, s2).addScaledVector(out, lift)); }
+        for (n = 0; n < HN; n++) { rimPts(Pc, HR - 0.002, 0.003, n); rimPts(Pc, HR + jag[n][0] * 0.55, 0.003, n); rimPts(Pc, HR + jag[n][0], 0.003, n); }
+        for (n = 0; n < HN; n++) { k = (n + 1) % HN; tri(Pc, Ic, n * 3, n * 3 + 1, k * 3, out); tri(Pc, Ic, k * 3, n * 3 + 1, k * 3 + 1, out); tri(Pc, Ic, n * 3 + 1, n * 3 + 2, k * 3 + 1, out); tri(Pc, Ic, k * 3 + 1, n * 3 + 2, k * 3 + 2, out); }
+        mk(Pc, Ic, charM, 0, false);
+        for (n = 0; n < HN; n++) { rimPts(Pe, HR - 0.003, 0.0045, n); rimPts(Pe, HR + 0.014 + 0.005 * (n % 2), 0.0045, n); }
+        for (n = 0; n < HN; n++) { k = (n + 1) % HN; tri(Pe, Ie, n * 2, n * 2 + 1, k * 2, out); tri(Pe, Ie, k * 2, n * 2 + 1, k * 2 + 1, out); }
+        mk(Pe, Ie, H.emberM, 0, false);
+        for (n = 0; n < HN; n++) { rimPts(Ps, HR + jag[n][0] - 0.004, 0.0036, n); rimPts(Ps, HR + jag[n][0] + jag[n][1], 0.0036, n); }
+        for (n = 0; n < HN; n++) { k = (n + 1) % HN; tri(Ps, Is, n * 2, n * 2 + 1, k * 2, out); tri(Ps, Is, k * 2, n * 2 + 1, k * 2 + 1, out); }
+        mk(Ps, Is, sootM, 0, false);
+      });
+      // the tunnel through him, seen from inside
+      P = []; I = [];
+      for (i = 0; i < HN; i++) { j = i / HN * 2 * PI; put(P, p.copy(base(HR, j)).addScaledVector(aL, sF[i] - 0.001)); put(P, p.copy(base(HR, j)).addScaledVector(aL, sB[i] + 0.001)); }
+      for (i = 0; i < HN; i++) { k = (i + 1) % HN; j = (i + 0.5) / HN * 2 * PI; v5.copy(e1L).multiplyScalar(-Math.cos(j)).addScaledVector(e2L, -Math.sin(j)); tri(P, I, i * 2, i * 2 + 1, k * 2, v5); tri(P, I, k * 2, i * 2 + 1, k * 2 + 1, v5); }
+      m = mk(P, I, H.tubeM, 3, true); m.userData.tube = true;
+      return H;
+    }
+    function openHole(H, t) {
+      H.on = true; H.t0 = t;
+      prims.forEach(function (e) { var m2; if (!e.on || e.punched) return; e.punched = true; m2 = e.m.material.clone(); e.h0 = m2.color.getHex(); e.m.material = m2; punched.push(e);
+        if (STN) { m2.stencilWrite = true; m2.stencilRef = 1; m2.stencilFunc = THREE.NotEqualStencilFunc || 517; e.m.renderOrder = 2; } });
+      H.parts.forEach(function (o) { o.visible = STN || !o.userData.tube; });
+    }
+    function holesTick(t) {
+      var i, H, k, hot, n = 0;
+      for (i = 0; i < HOLES.length; i++) {
+        H = HOLES[i]; if (!H.on) continue; n++; k = t - H.t0;
+        hexMix(H.tubeM, 0xffe2b0, 0xff5a1e, ramp(k, 0.05, 0.5)); if (k > 0.5) hexMix(H.tubeM, 0xff5a1e, 0x0d0705, ramp(k, 0.5, 1.9));
+        hot = 1 - ramp(k, 0.9, 2.6); H.emberM.color.setRGB(0.05 + 0.95 * hot, 0.03 + (0.45 + 0.12 * Math.sin(t * 23 + i)) * hot, 0.02 + 0.12 * hot * hot);
+      }
+      k = Math.min(0.42, 0.09 * n); if (k !== sootK) { sootK = k; punched.forEach(function (e2) { hexMix(e2.m.material, e2.h0, 0x15100d, sootK); }); }
+    }
+
+    // ---------------- The bolts: each gathered in a fist, thrown, through him, and gone ----------------
+    var coreM = basic(ZC.hot), glowM = basic(ZC.spark, 0.45, { blending: THREE.AdditiveBlending }), BOLTS = [], ORB = [], PR = [], UW = [], DE = [], DX = [];
+    function mkBolt(i) {
+      var g = new THREE.Group(), tm = basic(ZC.spark, 0.5, { blending: THREE.AdditiveBlending }), tr, m, n, zz = [[0.03, 0.26, 0.26, 0.3], [-0.03, 0.02, 0.3, -0.42], [0.03, -0.24, 0.28, 0.4]];
+      for (n = 0; n < 3; n++) { m = part(box(0.06, 0.05, zz[n][2]), coreM, zz[n][0], 0, zz[n][1], g); m.rotation.y = zz[n][3]; m = part(box(0.11, 0.1, zz[n][2] + 0.03), glowM, zz[n][0], 0, zz[n][1], g); m.rotation.y = zz[n][3]; }
+      m = part(new THREE.ConeGeometry(0.045, 0.3, 4), coreM, 0, 0, 0.5, g); m.rotation.x = PI / 2; m = part(new THREE.ConeGeometry(0.075, 0.36, 4), glowM, 0, 0, 0.5, g); m.rotation.x = PI / 2;
+      g.visible = false; board.add(g);
+      tr = new THREE.Mesh(cyl(0.02, 0.006, 1, 6), tm); tr.visible = false; board.add(tr);
+      return { g: g, tr: tr, tm: tm, hit: false, done: false };
+    }
+    (function () { var i, s, o, m; for (i = 0; i < NB; i++) BOLTS.push(mkBolt(i));
+      [A.armL, A.armR].forEach(function (arm, n) { o = new THREE.Group(); o.position.set(0, -0.42, 0); o.visible = false; arm.add(o); part(new THREE.SphereGeometry(0.085, 8, 6), glowM, 0, 0, 0, o); part(new THREE.SphereGeometry(0.05, 7, 5), coreM, 0, 0, 0, o);
+        for (s = 0; s < 3; s++) { m = part(box(0.016, 0.26, 0.016), coreM, 0, 0, 0, o); m.rotation.set(s * 1.1, s * 2.1, 0.6 + s); } ORB.push(o); }); })();
+
+    // ---------------- Worked out beforehand: where each bolt leaves his hand, the way it goes, and the hole it makes ----------------
+    (function () {
+      var i, n, T = new THREE.Vector3(), P, u, aL;
+      for (i = 0; i < NB; i++) {
+        poseZ(RS[i]); P = fistW(i, new THREE.Vector3()); HS[i] = RS[i] + 0.13;
+        for (n = 0; n < 3; n++) { poseC(HS[i]); LW(U, T.copy(TG[i])); HS[i] = RS[i] + T.distanceTo(P) / (VB * SA); }
+        poseC(HS[i]); LW(U, T.copy(TG[i])); u = T.clone().sub(P).normalize();
+        aL = u.clone().applyQuaternion(worldQ(U, q1).invert()).normalize();
+        HOLES.push(makeHole(TG[i], aL, i)); PR.push(P); UW.push(u);
+        DE.push(LW(U, v1.copy(HOLES[i].EwL)).sub(P).dot(u)); DX.push(LW(U, v1.copy(HOLES[i].XwL)).sub(P).dot(u));
+        OPN[i] = RS[i] + Math.max(0, DE[i] - 0.5 * BL * SA) / (VB * SA);
+      }
+      T_F0 = HS[NB - 1] + 0.75; T_F1 = T_F0 + 0.85; T_SINK = T_F1 + 1.0; T_W0 = T_SINK + 0.1; T_W1 = T_W0 + 1.2; DUR = T_W1 + 0.5; fellAt = T_F1;
+      poseC(T_F0); LW(V.legs[0].userData.knee, v1.set(0, 0, 0)); LW(V.legs[1].userData.knee, v2.set(0, 0, 0)); KNA = ((v1.x + v2.x) / 2 - vx0) * ax.x + ((v1.z + v2.z) / 2 - vz0) * ax.z;
+    })();
+    function bolts(t) {
+      var i, B, s, k, c, e, a, lvl = [0, 0];
+      for (i = 0; i < NB; i++) {
+        B = BOLTS[i]; a = hand(i) > 0 ? 0 : 1;
+        if (t < RS[i] - 0.85 || B.done) { B.g.visible = false; B.tr.visible = false; continue; }
+        if (t < RS[i]) {      // (in his fist: growing, and turned the way it will go)
+          c = ramp(t, RS[i] - 0.85, RS[i] - 0.2); lvl[a] = Math.max(lvl[a], c);
+          fistW(i, v1); B.g.visible = c > 0.25; B.g.position.copy(v1); slerpDir(v2.set(ax.x, 0.2, ax.z).normalize(), UW[i], ramp(t, RS[i] - 0.3, RS[i] - 0.02), v3); B.g.quaternion.setFromUnitVectors(ZAX, v3);
+          k = ramp(t, RS[i] - 0.6, RS[i] - 0.12); B.g.scale.set(SA * (0.5 + 0.5 * k) * (1 + 0.12 * Math.sin(t * 41 + i)), SA * (0.5 + 0.5 * k), SA * Math.max(0.05, k) * BL / 0.85); B.tr.visible = false; continue;
+        }
+        s = VB * SA * (t - RS[i]); e = DX[i] + 1.5;
+        if (s > e) { B.done = true; B.g.visible = false; B.tr.visible = false; continue; }
+        k = 1 - ramp(s, DX[i] + 0.5, e);
+        B.g.visible = true; B.g.position.copy(PR[i]).addScaledVector(UW[i], s); B.g.quaternion.setFromUnitVectors(ZAX, UW[i]); B.g.scale.set(SA * Math.max(0.03, k) * (1 + 0.15 * Math.sin(t * 53 + i)), SA * Math.max(0.03, k), SA * BL / 0.85);
+        v5.copy(PR[i]).addScaledVector(UW[i], Math.max(0, s - 2.2)); v6.copy(PR[i]).addScaledVector(UW[i], Math.max(0.01, s - 0.4 * SA)); seg(B.tr, v5, v6); B.tr.visible = true; B.tm.opacity = 0.5 * k;
+        M.ed = Math.max(M.ed, 0);
+      }
+      for (a = 0; a < 2; a++) { ORB[a].visible = lvl[a] > 0.02; if (ORB[a].visible) { ORB[a].scale.setScalar(lvl[a] * (0.8 + 0.25 * Math.sin(t * 37 + a * 2))); ORB[a].rotation.set(t * 9, t * 13 + a, t * 7); } }
+    }
+
+    var c = beginCine(att, vic, { x: ax.x, z: ax.z }, DUR, function (sv) { return [{ px: sv.mx, py: 1.5, pz: sv.mz + 3, lx: sv.mx, ly: 0.9, lz: sv.mz }, { px: sv.mx, py: 1.5, pz: sv.mz + 3, lx: sv.mx, ly: 0.9, lz: sv.mz }, { px: sv.mx, py: 1.5, pz: sv.mz + 3, lx: sv.mx, ly: 0.9, lz: sv.mz }]; });
+    c.vicFree = true; c.place = function () {}; c.cutAB = [[0, 0]]; c.cutBC = [[0, 0]]; c.camW = [[0, 1], [DUR - 0.6, 1], [DUR, 0]];
+    c.speed = [[0, 1], [RS[0] + 0.01, 1], [RS[0] + 0.04, 0.28], [HS[0] + 0.1, 0.28], [HS[0] + 0.25, 1], [RS[5] + 0.01, 1], [RS[5] + 0.04, 0.25], [HS[5] + 0.14, 0.25], [HS[5] + 0.4, 0.7], [T_F0, 1]];
+    function at(t, fn) { c.events.push({ t: t, fn: fn }); }
+    function span(t0, t1, fn) { c.spans.push({ t0: t0, t1: t1, fn: fn }); }
+    var KC = 1 + (c.ds - 1) * 0.6, camNow = { p: new THREE.Vector3(), l: new THREE.Vector3() };
+    (function () {
+      var i;
+      for (i = 0; i < NB; i++) (function (n) {
+        at(RS[n], function () { burst(PR[n].x, PR[n].y, PR[n].z, ZC.spark, 5, 1.2, 0); });
+        at(OPN[n], function () { openHole(HOLES[n], OPN[n]); LW(U, v1.copy(HOLES[n].EwL)); burst(v1.x, v1.y, v1.z, ZC.spark, 12, 2.2, 1.4); burst(v1.x, v1.y, v1.z, 0xff8a3a, 8, 1.6, 0); c.shake = Math.max(c.shake, n === NB - 1 ? 0.3 : 0.16); });
+        at(RS[n] + (DX[n] - 0.2) / (VB * SA), function () { LW(U, v1.copy(HOLES[n].XwL)); burst(v1.x, v1.y, v1.z, 0xff8a3a, 10, 2.0, 0); burst(v1.x, v1.y, v1.z, 0x2a2420, 6, 1.0, 0); });
+        [0.35, 0.7, 1.1, 1.6, 2.2].forEach(function (d) { at(HS[n] + d, function () { if (c.t > T_SINK) return; LW(U, v1.copy(HOLES[n].EwL)); burst(v1.x, v1.y + 0.03, v1.z, 0x4a4541, 2, 0.35, 0); LW(U, v1.copy(HOLES[n].XwL)); burst(v1.x, v1.y + 0.03, v1.z, 0x4a4541, 2, 0.35, 0); }); });
+      })(i);
+      at(HS[2] + 0.6, function () { burst(CLB.x, BT + 0.05, CLB.z, 0xcbbf9f, 6, 0.9, 0); c.shake = Math.max(c.shake, 0.1); });
+      at(HS[3] + 0.5, function () { burst(vic.position.x, BT + 0.05, vic.position.z, 0xcbbf9f, 6, 0.8, 0); c.shake = Math.max(c.shake, 0.12); });
+      at(HS[4] + 0.5, function () { burst(vic.position.x, BT + 0.05, vic.position.z, 0xcbbf9f, 6, 0.8, 0); c.shake = Math.max(c.shake, 0.12); });
+      at(T_F1 - 0.03, function () { LW(U, v1.set(0, 0.6, 0.3)); burst(v1.x, BT + 0.06, v1.z, 0xcbbf9f, 22, 1.8, 0); c.shake = Math.max(c.shake, 0.6); });
+      at(T_W1 + 0.02, function () { LW(staff, v1.set(0, 0.5, 0)); burst(v1.x, v1.y, v1.z, ZC.spark, 12, 1.6, 1.2); });
+    })();
+
+    // ---------------- The camera: one, all the way, over his shoulder ----------------
+    function cam(t, pl, pu, pa, ll, lu, la) { var f = Math.max(KC / 1.3, 0.85); return [t, ll + (CS * pl - ll) * f, lu + (pu - lu) * f, la + (pa - la) * f, ll, lu, la]; }
+    var CK = [cam(0, 0.95, 2.45, -5.1, 0.05, 0.75, -0.9), cam(RS[0], 1.0, 2.4, -4.9, 0.05, 0.75, -0.8), cam(RS[5], 1.2, 2.3, -4.3, 0.05, 0.7, -0.7), cam(T_F0, 1.3, 2.35, -4.2, 0.05, 0.65, -0.8),
+      cam(T_F1 + 0.2, 1.3, 2.9, -4.4, 0.0, 0.3, -1.0), cam(T_SINK, 1.3, 2.9, -4.3, 0.0, 0.35, -0.9), cam(T_W1, 1.3, 2.0, -2.9, 0, 0.9, 0), cam(DUR + 1, 1.3, 2.0, -2.9, 0, 0.9, 0)];
+    function cams(t) {
+      var j = 0, u, n, Kc = CK;
+      while (j < Kc.length - 2 && Kc[j + 1][0] < t) j++; u = smooth(clamp((t - Kc[j][0]) / (Kc[j + 1][0] - Kc[j][0]), 0, 1));
+      HW(mix(Kc[j][1], Kc[j + 1][1], u) + (Kc[j][7] || 0) * Math.sin(Math.PI * u), mix(Kc[j][2], Kc[j + 1][2], u), mix(Kc[j][3], Kc[j + 1][3], u), camNow.p); HW(mix(Kc[j][4], Kc[j + 1][4], u), mix(Kc[j][5], Kc[j + 1][5], u), mix(Kc[j][6], Kc[j + 1][6], u), camNow.l);
+      for (n = 0; n < 3; n++) { c.shots[n].px = camNow.p.x; c.shots[n].py = camNow.p.y; c.shots[n].pz = camNow.p.z; c.shots[n].lx = camNow.l.x; c.shots[n].ly = camNow.l.y; c.shots[n].lz = camNow.l.z; }
+    }
+    function ghostNear(x, z, r) { fighters.forEach(function (f) { if (f === att || f === vic || c.ghosts.indexOf(f) >= 0) return; if (Math.pow(f.position.x - x, 2) + Math.pow(f.position.z - z, 2) < r * r) { setGhost(f, true); c.ghosts.push(f); } }); }
+    (function () { var t2, n2, i;      // (whoever stands where any of it happens, where a bolt goes on to, or between it and the camera)
+      for (n2 = 0; n2 <= 12; n2++) { HW(0, 0, mix(A0 - 0.4, STG + 0.9, n2 / 12), v1); ghostNear(v1.x, v1.z, 0.95); }
+      for (i = 0; i < NB; i++) for (n2 = 0; n2 <= 4; n2++) { v1.copy(PR[i]).addScaledVector(UW[i], DX[i] + 1.5 * n2 / 4); ghostNear(v1.x, v1.z, 0.6); }
+      HW(-0.75, 0, STG + 0.35, v1); ghostNear(v1.x, v1.z, 0.7);
+      for (t2 = 0; t2 <= DUR; t2 += 0.15) { cams(t2); ghostNear(camNow.p.x, camNow.p.z, 1.3); for (n2 = 1; n2 < 9; n2++) ghostNear(camNow.p.x + (camNow.l.x - camNow.p.x) * n2 / 8, camNow.p.z + (camNow.l.z - camNow.p.z) * n2 / 8, 0.9); }
+    })();
+
+    // ---------------- Every frame ----------------
+    function poseAll(t) { poseZ(t); poseC(t); bolts(t); holesTick(t); }
+    span(0, DUR, function () {
+      var t = c.t, i;
+      poseAll(t);
+      for (i = 0; i < NB; i++) if (Math.abs(t - HS[i]) < 0.012) {      // (as each goes through: how far its line is off the middle of its hole; and how near his arms and his club are to it)
+        LW(U, v1.copy(TG[i])); v2.copy(v1).sub(PR[i]); M.off = Math.max(M.off, v2.addScaledVector(UW[i], -v2.dot(UW[i])).length());
+        [V.fists[0], V.fists[1], V.armR.userData.elbow, V.armL.userData.elbow, club].forEach(function (o) { LW(o, v3.set(0, 0, 0)); v4.copy(v3).sub(PR[i]); var d = clamp(v4.dot(UW[i]), 0, DX[i] + 0.3); M.clr = Math.min(M.clr, v4.addScaledVector(UW[i], -d).length()); });
+      }
+      if (t > T_F0 && t < T_SINK) { _box.setFromObject(vBody); M.lowV = Math.min(M.lowV, _box.min.y - BT); M.ed = Math.max(M.ed, Math.abs(_box.min.x), Math.abs(_box.max.x), Math.abs(_box.min.z), Math.abs(_box.max.z)); }
+      cams(t);
+    });
+
+    c.end = function () {      // (the cyclops, and all that was his, gone; Zeus as he was made, where the cyclops stood)
+      BOLTS.forEach(function (B) { if (B.g.parent) B.g.parent.remove(B.g); if (B.tr.parent) B.tr.parent.remove(B.tr); }); ORB.forEach(function (o) { if (o.parent) o.parent.remove(o); });
+      if (club.parent === board) board.remove(club); removePiece(vic);
+      KEEP.forEach(function (e) { e[0].position.copy(e[1]); e[0].quaternion.copy(e[2]); e[0].scale.copy(e[3]); });
+      staff.visible = true; standA.visible = true; HW(0, 0, 0, v1); att.position.set(v1.x, BT, v1.z); att.rotation.set(0, yawA, 0); A.busy = false; done();
+    };
+    c.dbg = { T: { r0: RS[0], h0: HS[0], r5: RS[5], h5: HS[5], f0: T_F0, f1: T_F1, sink: T_SINK, w0: T_W0, w1: T_W1, dur: DUR },
+      st: function () { var o = { yaw: +(yawA * 180 / PI).toFixed(0), stn: STN, stg: +STG.toFixed(2), open: HOLES.filter(function (H) { return H.on; }).length, punched: punched.length, hit: HOLES.map(function (H) { return H.hit.length; }).join(','), sf: HOLES.map(function (H) { return H.sf.toFixed(2); }).join(','), sb: HOLES.map(function (H) { return H.sb.toFixed(2); }).join(','), staffHome: staff.parent === aBody }, k2; for (k2 in M) o[k2] = +M[k2].toFixed(3); return o; } };
+    poseAll(0); cams(0);
+    cine = c;
+  }
+  execZeusCyclopsRiddled.title = 'Riddled';
+  execZeusCyclopsRiddled.gap = function (to, dir, dist) { return dist; };
+  ARMY_EXEC.gkgr = [execZeusCyclopsRiddled];
+
   // (end of Zeus and the hoplite)
   // GREEK QUEEN x GREEK KNIGHT #1 — "Embrace". He drives his spear at her; she sinks under it, bowed back like a snake about to strike, and goes over and down, head first, onto the board
   // and round his forefoot, and slides under his belly from one side to the other; up his far flank, drawing herself up tight under him as she climbs, and up behind his back. Her tail,
@@ -39253,6 +39620,7 @@
   function netOpen(row) {
     var ms = row.moves || [], i;
     acctOn = false; acctEl.className = '';                    // (a game starting closes the account page)
+    clearTimeout(fateTimer); fateEl.className = '';            // (and nothing is left over from the last one)
     if (NET && NET.chan) sb.removeChannel(NET.chan);
     if (NET && NET.me === 'black') camFlip();
     useArmy = netRowArmies(row); resetBoard(); netQueue = []; netRnd = null; netMsg = ''; netLast = ''; netFinding = null; netView = 'main'; setMode('online');
@@ -39269,6 +39637,7 @@
     if (NET.status === 'waiting') netEl.classList.add('open');
     if (NET.status === 'active' && !NET.moves.length) netVersus();
     if (NET.status === 'done' && NET.result && NET.result !== 'draw' && !row.fate && NET.result === NET.me) mateAfter(netAskFate);
+    else if (NET.status === 'done' && NET.result && NET.result !== 'draw' && !row.fate && !netAborted()) mateAfter(netAwaitFate);      // (come back to a game I lost that is still waiting on the winner)
     netArmySend();
   }
   // ---------- Armies online ----------
@@ -39670,12 +40039,20 @@
     fateEl.className = 'on';
     fateTimer = setTimeout(function () { choose('execute'); }, 20000);
   }
+  function netAwaitFate() {                            // the loser's side of it: said on the screen until the winner has chosen
+    if (!NET || NET.fateShown || !NET.result || NET.result === 'draw' || NET.result === NET.me) return;
+    var e;
+    fateEl.innerHTML = '';
+    e = document.createElement('div'); e.className = 'fate-head fate-wait'; e.textContent = 'Awaiting judgement\u2026'; fateEl.appendChild(e);
+    e = document.createElement('div'); e.className = 'netmsg'; e.textContent = 'Your opponent is deciding your king\u2019s fate.'; fateEl.appendChild(e);
+    fateEl.className = 'on'; sqLabel.textContent = 'Awaiting judgement\u2026';
+  }
   function netAborted() { return !!NET && netRef === true && NET.status === 'done' && NET.moves.length < 2 && (NET.reason === 'resign' || NET.reason === 'time'); }      // (over before both had moved: with the referee, that is nobody's game)
   function netFateTurn(id) {                           // once the result is in: the winner is asked, the loser waits to hear
     if (NET && NET.id === id && netAborted()) { sqLabel.textContent = 'Game aborted'; netLast = ''; netPanel(); netEl.classList.add('open'); return; }      // (no king to judge: the panel has what comes next)
     if (mateOn) return mateAfter(function () { netFateTurn(id); });      // (the choice waits for the word to clear)
     if (!NET || NET.id !== id || NET.fateShown || !NET.result || NET.result === 'draw') return;
-    if (NET.result === NET.me) netAskFate(); else sqLabel.textContent = 'Your king awaits the verdict\u2026';
+    if (NET.result === NET.me) netAskFate(); else netAwaitFate();
   }
   // The face-off shown when two players are paired, built after Tower Clash's: names, ratings, colours, and the record between them.
   var vsEl = document.getElementById('vs'), vsTimer = null;
@@ -39862,6 +40239,7 @@
     if (!NET || netBusy()) return;
     if (NET.chan) sb.removeChannel(NET.chan);
     if (NET.me === 'black') camFlip();
+    clearTimeout(fateTimer); fateEl.className = '';
     NET = null; netQueue = []; netRnd = null; netMsg = ''; useArmy = CLASSIC2; resetBoard(); status(); netPanel();
   }
   function netTick() {
