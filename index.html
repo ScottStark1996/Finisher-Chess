@@ -5198,6 +5198,403 @@
   execKnightBishopSplitDecision.gap = function (to, dir, dist) { return dist; };
   // (end of the knight and the archer, the second way)
 
+  // CLASSIC KNIGHT x HARPY — "Two Birds": they go at each other down the board, he at the gallop, she low on the wing. As they pass she throws herself
+  // upright and rakes at his head with both feet: he goes flat along his horse's neck, under his shield, and her claws shut on air. He rides on and
+  // pulls up, and the horse comes round over its hocks; she banks round at the far end. They face each other down the length of it; and come again.
+  // This time, as she strikes, he puts the horse a stride to its near side, rises in the stirrups, and brings the long blade straight down on her
+  // from over his head: in at the crown and out at the hips. The two halves of her go by on either side of his sword hand, tumble, and lie open on
+  // the board behind him, and he reins in on her square.
+  // One camera all the way, from beyond the end he turns at: she goes away from it and he comes; then he goes and she comes, into the blade.
+  // (l, u, a): to the left of his first line, up off the board, along it; the nought of it the middle of her square, where he ends.
+  function execKnightHarpyTwoBirds(att, vic, dir0, done) {
+    var PI = Math.PI, A = att.userData, V = vic.userData, H = A.horse, root = A.upper.parent.parent, SA = att.scale.x, SV = vic.scale.x, BT = BOARD_TOP, HP = HARPY[V.team], WG = [V.armR, V.armL], TAL = V.talons;
+    var vx0 = vic.position.x, vz0 = vic.position.z, VK = 2.9, VK2 = 3.0, AK = 6.5, VH = 3.2, VH2 = 3.7, LANE1 = 0.3, RT = 0.33, JINK = 0.3, GAPK = 1.12, DB = 1.2, T_HT = 0.62;
+    // (the line of it: as near the way he was coming as leaves board under all of it, room at the far end for him to turn and at the near end for her, and the fewest in the way)
+    var AR = (function () {
+      var best = null, bs = 1e9, n, an, cx, cz, lx, lz, RN, RF, o, sc, i, f, a, l, j, dl = Math.sqrt(dir0.x * dir0.x + dir0.z * dir0.z) || 1;
+      function room(dx, dz, m) { var r = 9; if (dx > 1e-6) r = Math.min(r, (m - vx0) / dx); if (dx < -1e-6) r = Math.min(r, (m + vx0) / -dx); if (dz > 1e-6) r = Math.min(r, (m - vz0) / dz); if (dz < -1e-6) r = Math.min(r, (m + vz0) / -dz); return r; }
+      function off(l2, a2, m) { return Math.max(0, Math.abs(vx0 + lx * l2 + cx * a2) - m) + Math.max(0, Math.abs(vz0 + lz * l2 + cz * a2) - m); }
+      for (n = 0; n < 24; n++) {
+        an = n * PI / 12; cx = Math.sin(an); cz = Math.cos(an); lx = cz; lz = -cx; RN = room(-cx, -cz, 3.9); RF = room(cx, cz, 3.9);
+        o = { x: cx, z: cz, aMin: -Math.min(RN - 0.3, 2.7) }; o.aMax = Math.min(RF - 0.75, Math.max(1.9, 4.2 + o.aMin)); o.K0 = Math.max(o.aMin, -(RN - 0.85));
+        o.HT = o.aMin + 0.1; o.AH2 = o.HT + RT; o.aHk = Math.max(-0.2, o.AH2 + 0.9); o.aKk = o.aHk + GAPK; o.l0 = 0.8;
+        for (j = 0; j <= 4; j++) if (off(j * 0.2 - 0.9, o.K0, 3.95) + off(j * 0.2 - 0.9, 0, 3.95) + off(j * 0.2 - 0.9, o.aMax, 3.95) < 1e-6) { o.l0 = j * 0.2; break; }      // (stood off to its left by as much as her first way by needs)
+        sc = 0.5 * Math.acos(Math.max(-1, Math.min(1, (cx * dir0.x + cz * dir0.z) / dl))) + 3 * Math.max(0, 3.6 - (o.aMax - o.aMin)) + 3 * Math.max(0, o.aKk + 0.6 - o.aMax) + 0.6 * o.l0 + 1.2 * Math.max(0, Math.min(1, (2.7 + o.aMin) / 2.7));      // (and, if it can be had, room behind him to come from)
+        sc += 40 * (off(o.l0, o.K0 - 0.75, 3.95) + off(o.l0, o.aMax + 0.7, 3.95) + off(o.l0 + 1.15, o.aHk + 1.9, 3.9) + off(o.l0 + 1.15, o.aHk + 0.9, 3.9) + off(o.l0 + 0.6, o.aHk - 1.35, 3.9) + off(o.l0 - 0.9, o.aMax, 3.95) + off(0, 0, 3.95));
+        for (i = 0; i < fighters.length; i++) {
+          f = fighters[i]; if (f === att || f === vic) continue;
+          a = (f.position.x - vx0) * cx + (f.position.z - vz0) * cz; l = (f.position.x - vx0) * lx + (f.position.z - vz0) * lz;
+          if (a > o.aMin - 0.6 && a < o.aMax + 0.8 && l > o.l0 - 0.9 && l < o.l0 + 1.3) sc += 0.22;
+        }
+        if (sc < bs) { bs = sc; best = o; }
+      }
+      return best;
+    })();
+    var ax = { x: AR.x, z: AR.z }, lf = { x: ax.z, z: -ax.x }, yawA = Math.atan2(ax.x, ax.z), L0 = AR.l0, K0 = AR.K0, KT = AR.aMax, H0 = AR.aMax - 0.2, HT = AR.HT, AH2 = AR.AH2, AHK = AR.aHk, AKK = AR.aKk, PL = L0 - LANE1 + 2 * RT, LC = L0 - LANE1 + RT;
+    var XAX = new THREE.Vector3(1, 0, 0), YAX = new THREE.Vector3(0, 1, 0), ZAX = new THREE.Vector3(0, 0, 1), DN = new THREE.Vector3(0, -1, 0);
+    var v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), v5 = new THREE.Vector3(), v6 = new THREE.Vector3(), v7 = new THREE.Vector3(), v8 = new THREE.Vector3(), v9 = new THREE.Vector3();
+    var i1 = new THREE.Vector3(), i2 = new THREE.Vector3(), f1 = new THREE.Vector3(), f2 = new THREE.Vector3(), f3 = new THREE.Vector3(), w1 = new THREE.Vector3(), w2 = new THREE.Vector3(), w3 = new THREE.Vector3(), w4 = new THREE.Vector3(), w5 = new THREE.Vector3(), w6 = new THREE.Vector3();
+    var q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion(), q4 = new THREE.Quaternion(), iq1 = new THREE.Quaternion(), iq2 = new THREE.Quaternion(), iq3 = new THREE.Quaternion(), fq = new THREE.Quaternion(), QA = new THREE.Quaternion(), QV = new THREE.Quaternion(), QUA = new THREE.Quaternion(), QUV = new THREE.Quaternion(), QYA = new THREE.Quaternion().setFromAxisAngle(YAX, yawA);
+    function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
+    function clamp01(x) { return Math.min(1, Math.max(0, x)); }
+    function ramp(t, a, b) { return smooth(clamp01((t - a) / (b - a))); }
+    function lin(t, a, b) { return clamp01((t - a) / (b - a)); }
+    function hp(t, a, b, c2, d) { return ramp(t, a, b) * (1 - ramp(t, c2, d)); }      // (up, held, and down again)
+    function bump(tau, d) { return tau > 0 && tau < d ? Math.sin(PI * tau / d) : 0; }
+    function mix(a, b, k) { return a + (b - a) * k; }
+    function qTo(a, b, out) { if (a.dot(b) < -0.9995) { v9.set(1, 0, 0); if (Math.abs(a.x) > 0.8) v9.set(0, 0, 1); v8.crossVectors(a, v9).normalize(); return out.setFromAxisAngle(v8, PI); } return out.setFromUnitVectors(a, b); }
+    function slerpDir(a, b, k, out) { var d = clamp(a.dot(b), -0.9995, 1), th = Math.acos(d), s = Math.sin(th); if (th < 1e-4 || k >= 1) return out.copy(b); if (k <= 0) return out.copy(a); v9.copy(b).multiplyScalar(Math.sin(k * th) / s); return out.copy(a).multiplyScalar(Math.sin((1 - k) * th) / s).add(v9).normalize(); }
+    function frameQ(q, axl, a, zh, fl) {      // the turn that lays a part's own axis (axl) along a, and its own front (fl: or else the way it faces) as near zh as that allows
+      var z0, d, s;
+      qTo(axl, a, q); z0 = f1.copy(fl || ZAX).applyQuaternion(q);
+      d = zh.dot(a); f2.set(zh.x - a.x * d, zh.y - a.y * d, zh.z - a.z * d); if (f2.length() < 1e-4) return q; f2.normalize();
+      f3.crossVectors(z0, f2); s = f3.dot(a); d = clamp(z0.dot(f2), -1, 1);
+      return q.premultiply(fq.setFromAxisAngle(a, Math.atan2(s, d)));
+    }
+    function armIK(pq, arm, elb, T, zh, L1, L2) {      // an arm (hanging from a part turned pq, as the world sees it) with its hand at T, the inside of its elbow facing zh; it gives back how far short it is
+      var d, R, al, k;
+      arm.parent.localToWorld(i1.copy(arm.position)); i2.copy(T).sub(i1); d = i2.length(); R = clamp(d, Math.abs(L1 - L2) + 0.02, (L1 + L2) * 0.995); i2.multiplyScalar(1 / Math.max(1e-6, d));
+      al = Math.acos(clamp((L1 * L1 + R * R - L2 * L2) / (2 * L1 * R), -1, 1)); k = PI - Math.acos(clamp((L1 * L1 + L2 * L2 - R * R) / (2 * L1 * L2), -1, 1));
+      frameQ(iq1, DN, i2, zh).multiply(iq2.setFromAxisAngle(XAX, al)); arm.quaternion.copy(iq3.copy(pq).invert().multiply(iq1)); elb.quaternion.setFromAxisAngle(XAX, -k);
+      return Math.abs(d - R);
+    }
+    function legIK(pq, leg, knee, T, fw, L1, L2) {      // a leg, the same: its ankle at T, its knee going the way fw
+      var d, R, al, k;
+      leg.parent.localToWorld(i1.copy(leg.position)); i2.copy(T).sub(i1); d = i2.length(); R = clamp(d, Math.abs(L1 - L2) + 0.01, (L1 + L2) * 0.998); i2.multiplyScalar(1 / Math.max(1e-6, d));
+      al = Math.acos(clamp((L1 * L1 + R * R - L2 * L2) / (2 * L1 * R), -1, 1)); k = PI - Math.acos(clamp((L1 * L1 + L2 * L2 - R * R) / (2 * L1 * L2), -1, 1));
+      frameQ(iq1, DN, i2, fw).multiply(iq2.setFromAxisAngle(XAX, -al)); leg.quaternion.copy(iq3.copy(pq).invert().multiply(iq1)); knee.quaternion.setFromAxisAngle(XAX, k);
+      return Math.abs(d - R);
+    }
+    function crom(K, u, n, out) {      // a smooth line through a list of [when, ...n numbers]
+      var j = 0, i, s, a, b, cc, d2, m1, m2, h, sq, sc;
+      while (j < K.length - 2 && K[j + 1][0] < u) j++;
+      h = K[j + 1][0] - K[j][0]; s = clamp((u - K[j][0]) / h, 0, 1); sq = s * s; sc = sq * s;
+      for (i = 1; i <= n; i++) {
+        a = K[Math.max(0, j - 1)][i]; b = K[j][i]; cc = K[j + 1][i]; d2 = K[Math.min(K.length - 1, j + 2)][i];
+        m1 = j > 0 ? (cc - a) / (K[j + 1][0] - K[j - 1][0]) * h : (cc - b); m2 = j < K.length - 2 ? (d2 - b) / (K[j + 2][0] - K[j][0]) * h : (cc - b);
+        if ((cc - b) * m1 <= 0) m1 = 0; if ((cc - b) * m2 <= 0) m2 = 0;      // (never back past a place it is to stop at)
+        out[i - 1] = (2 * sc - 3 * sq + 1) * b + (sc - 2 * sq + s) * m1 + (-2 * sc + 3 * sq) * cc + (sc - sq) * m2;
+      }
+      return out;
+    }
+    function HW(l, u, a, out) { return out.set(vx0 + lf.x * l + ax.x * a, BT + u, vz0 + lf.z * l + ax.z * a); }
+    function DW(l, u, a, out) { return out.set(lf.x * l + ax.x * a, u, lf.z * l + ax.z * a); }      // (a way, not a place)
+    function onBoard(l, a, m) { return Math.abs(vx0 + lf.x * l + ax.x * a) <= m && Math.abs(vz0 + lf.z * l + ax.z * a) <= m; }
+    function LW(o, v) { o.updateWorldMatrix(true, false); return o.localToWorld(v); }
+    function worldQ(o, out) { out.set(0, 0, 0, 1); while (o && o !== board) { out.premultiply(o.quaternion); o = o.parent; } return out; }
+    var KEEP = []; att.traverse(function (n) { KEEP.push([n, n.position.clone(), n.quaternion.clone(), n.scale.clone()]); });
+    var QL0 = A.armL.quaternion.clone(), QR0 = A.armR.quaternion.clone(), QS0 = A.sword.quaternion.clone(), KS = { a: 0, v: 0, S: 0, yaw: 0, turn: 0, l: 0 }, HS = { a: 0, l: 0, y: 0, yaw: 0, bank: 0, pit: 0, v: 0 }, o3 = [0, 0, 0];
+    var QU = new THREE.Quaternion(), QAR = new THREE.Quaternion(), SH = new THREE.Vector3(), dA = new THREE.Vector3(), dB = new THREE.Vector3(), pA = new THREE.Vector3(), pB = new THREE.Vector3(), zs = new THREE.Vector3(), HPW = new THREE.Vector3(), AXD = new THREE.Vector3(), HEAD1 = new THREE.Vector3(), SHY = BT + 1.6 * SA, HDY = BT + 1.8 * SA;
+    var M = { miss: 9, ax: 0, rch0: 0, rch1: 0, ed: 0, pas: 9, lane: 9, cl: 9, cl0: 9, clT0: 0, clK0: 0, cl1: 9, clT1: 0, clK1: 0, bl: 0, blT: 0, blI: 0, blY: 0, tip: 9, ord: 0 };
+
+    // ---------------- When things happen (worked out from how much board there is) ----------------
+    var D03 = 1.7 * 0.3 + (VK - 1.7) * 0.15, HD03 = 1.2 * 0.3 + (VH - 1.2) * 0.15, D_BR = KT - DB - K0, T_BR = 0.3 + (D_BR - D03) / VK, TB = 2 * DB / VK, T_KT = T_BR + TB, T_TS = T_KT - 0.32, T_TE = T_TS + 0.78;
+    function kd1(t) { return t < 0.3 ? 1.7 * t + (VK - 1.7) * t * t / 0.6 : D03 + VK * (t - 0.3); }
+    function hd1(t) { return t < 0.3 ? 1.2 * t + (VH - 1.2) * t * t / 0.6 : HD03 + VH * (t - 0.3); }
+    var T_SW = (function () { var lo = 0, hi = 3, m, n; for (n = 0; n < 40; n++) { m = (lo + hi) / 2; if (H0 - hd1(m) > K0 + kd1(m) + 0.3) lo = m; else hi = m; } return lo; })();      // (her feet at where his head was)
+    var T_HE = 0.3 + (H0 - AH2 - HD03) / VH, T_HX = T_HE + T_HT, DK2 = KT - AKK, TACC = VK2 / AK, DACC = 0.5 * AK * TACC * TACC, TAUK = DK2 <= DACC ? Math.sqrt(2 * DK2 / AK) : TACC + (DK2 - DACC) / VK2, D2 = AHK - AH2;
+    var T_HIT = Math.max(T_TE + 0.3 + TAUK, T_HX + Math.max(0.75, D2 / VH2 + 0.35)), T_GO = T_HIT - TAUK, T_BOT = T_HIT + 0.05, T_D = T_HIT + 0.07, SPAN2 = T_HIT - T_HX, VE = Math.min(0.9, 0.5 * D2 / SPAN2), C1 = VE * SPAN2 / D2, VH2E = Math.min(VH2, (C1 + (1 - C1) * 6) * D2 / SPAN2), PP = (VH2E * SPAN2 / D2 - C1) / (1 - C1);
+    var VKK = T_D - T_GO < TACC ? AK * (T_D - T_GO) : VK2, A_D = KT - (T_D - T_GO < TACC ? 0.5 * AK * Math.pow(T_D - T_GO, 2) : DACC + VK2 * (T_D - T_GO - TACC)), TAU = 2 * A_D / VKK, T_HALT = T_D + TAU, T_SINK = Math.max(T_HIT + 2.1, T_HALT + 0.9), DUR = T_SINK + 1.0;
+    var M0 = VH * T_HT / (PI * RT), M1 = VE * T_HT / (PI * RT);
+
+    // ---------------- The knight ----------------
+    function kState(t, o) {      // where he is on the line, how fast, how far he has come in all; which way he faces; how far he stands off the line
+      var s, d;
+      if (t < T_GO) { if (t <= T_BR) { d = kd1(t); o.v = t < 0.3 ? 1.7 + (VK - 1.7) * t / 0.3 : VK; } else { s = Math.min(TB, t - T_BR); d = D_BR + VK * s - VK * s * s / (2 * TB); o.v = VK * (1 - s / TB); } o.a = K0 + d; o.S = d; }
+      else if (t <= T_D) { s = t - T_GO; if (s < TACC) { d = 0.5 * AK * s * s; o.v = AK * s; } else { d = DACC + VK2 * (s - TACC); o.v = VK2; } o.a = KT - d; o.S = KT - K0 + d; }
+      else { s = Math.min(TAU, t - T_D); d = VKK * s - VKK * s * s / (2 * TAU); o.a = A_D - d; o.v = VKK * (1 - s / TAU); o.S = KT - K0 + KT - A_D + d; }
+      o.yaw = yawA + PI * smooth(lin(t, T_TS, T_TE)); o.turn = bump(t - T_TS, T_TE - T_TS);
+      o.l = L0 * (1 - ramp(t, T_D, T_HALT)) - JINK * hp(t, T_HIT - 0.42, T_HIT - 0.12, T_HIT + 0.3, T_HALT);
+      return o;
+    }
+    function KD(l, u, f, out) { var s = Math.sin(KS.yaw), c2 = Math.cos(KS.yaw); return out.set(l * c2 + f * s, u, -l * s + f * c2); }      // (a way, as he has it: to his left, up, ahead)
+    var UX = [[0, 0.25], [T_SW - 0.28, 0.25], [T_SW - 0.06, 1.0], [T_SW + 0.1, 1.0], [Math.min(T_SW + 0.45, T_BR - 0.02), 0.2], [T_BR, 0.1], [T_KT, -0.12], [T_TE, 0.05], [T_GO - 0.05, -0.1], [Math.min(T_GO + 0.2, T_HIT - 0.3), 0.25], [T_HIT - 0.24, -0.06], [T_HIT, 0.22], [T_BOT + 0.16, 0.62], [T_BOT + 0.5, 0.25], [Math.max(T_HALT, T_BOT + 0.62), -0.05], [Math.max(T_HALT, T_BOT + 0.62) + 0.4, 0], [DUR, 0]];
+    var UZ = [[0, 0], [T_SW - 0.28, 0], [T_SW - 0.06, -0.4], [T_SW + 0.1, -0.4], [T_SW + 0.45, 0], [T_TS, 0], [(T_TS + T_TE) / 2, -0.2], [T_TE, 0], [T_HIT - 0.3, 0], [T_HIT - 0.05, 0.3], [T_BOT + 0.08, 0.3], [T_BOT + 0.45, 0.05], [DUR, 0]];
+    var UY = [[0, 0], [T_SW - 0.28, 0], [T_SW - 0.06, 0.3], [T_SW + 0.1, 0.3], [T_SW + 0.45, 0], [T_HIT - 0.3, 0], [T_HIT - 0.1, -0.45], [T_BOT + 0.1, -0.2], [T_BOT + 0.55, -0.55], [T_SINK - 0.2, -0.55], [DUR - 0.3, 0], [DUR, 0]];
+    var HX = [[0, 0.1], [T_SW - 0.28, 0.1], [T_SW - 0.06, 0.45], [T_SW + 0.1, 0.45], [T_SW + 0.45, 0.1], [T_TE, 0.05], [T_HIT - 0.1, -0.15], [T_BOT + 0.1, 0.2], [T_BOT + 0.55, 0.3], [T_SINK - 0.2, 0.3], [DUR - 0.3, 0], [DUR, 0]];
+    var HY = [[0, 0], [T_SW + 0.2, 0], [T_SW + 0.6, -0.5], [T_TS, 0.4], [T_TE, 0], [T_HIT - 0.3, 0], [T_HIT - 0.1, -0.35], [T_BOT + 0.1, -0.35], [T_BOT + 0.55, -0.95], [T_SINK - 0.2, -0.95], [DUR - 0.3, 0], [DUR, 0]];
+    var KARM = [[0, -0.25, -0.8, 0.35], [T_SW - 0.45, -0.25, -0.8, 0.35], [T_SW - 0.05, -0.3, -0.75, -0.5], [T_SW + 0.15, -0.3, -0.75, -0.5], [T_BR + 0.2, -0.4, -0.6, 0.3], [T_TE, -0.45, 0.2, 0.3], [T_GO, -0.4, 0.75, 0.1], [T_HIT - 0.42, -0.3, 0.9, -0.2], [T_BOT + 0.62, -0.35, -0.8, 0.4], [T_BOT + 0.95, -0.4, -0.6, 0.35], [T_SINK, -0.45, -0.7, 0.2], [DUR + 1, -0.45, -0.7, 0.2]];
+    var KBL = [[0, -0.1, 0.85, 0.5], [T_SW - 0.45, -0.1, 0.85, 0.5], [T_SW - 0.05, -0.2, -0.1, -1], [T_SW + 0.15, -0.2, -0.1, -1], [T_BR + 0.2, -0.2, 0.8, 0.4], [T_TE, -0.15, 1, 0.1], [T_GO, -0.05, 1, -0.1], [T_HIT - 0.42, -0.05, 0.75, -0.65], [T_BOT + 0.62, -0.25, 0.1, 0.95], [T_BOT + 0.95, -0.25, 0.75, 0.6], [T_SINK, -0.2, 0.5, 0.8], [DUR + 1, -0.2, 0.5, 0.8]];
+    var SAX = [[0, 1.02], [T_HIT, 1.02], [T_BOT, -0.2], [DUR, -0.2]], PHK = [[0, 1.3], [1, 1.3]], DLK = [[0, 0.5], [T_HIT - 0.36, 0.55], [T_HIT - 0.16, 0.6], [T_HIT - 0.03, 0.1], [T_HIT, 0], [T_BOT, 0], [T_BOT + 0.07, 0.5], [T_BOT + 0.2, 0.1], [T_BOT + 0.36, 0.34], [T_BOT + 0.7, 0.4], [DUR, 0.4]], EPL = new THREE.Vector3(), YAWH = yawA, PSIB = 0.3;
+    function poseK(t) {
+      var r = kState(t, KS), go = clamp(r.v / 1.2, 0, 1), st = r.S * 9, L = H.legs, k, w, rr, i, el, wc, sa;
+      k = Math.max(0.35 * bump(t - T_BR - TB * 0.3, TB), r.turn, 0.75 * bump(t - T_GO + 0.3, 0.42), 0.4 * bump(t - T_D - TAU * 0.3, TAU * 0.8));      // (sat back on his hocks: pulling up, coming round, gathered to go, reined in)
+      rr = Math.max(r.turn, 0.75 * bump(t - T_GO + 0.3, 0.42));
+      HW(r.l, 0, r.a, v1); att.position.set(v1.x, BT + Math.abs(Math.sin(st)) * 0.04 * go, v1.z); att.rotation.set(0, r.yaw, 0);
+      root.rotation.set(-0.3 * k, 0, 0); root.position.set(0, 0.07 + 0.3 * Math.sin(0.3 * k), -0.13);
+      L[0].rotation.x = Math.sin(st) * 0.7 * go - 0.6 * (1 - go) * (1 - rr) - 0.55 * rr; L[1].rotation.x = Math.sin(st + 0.6) * 0.7 * go - 0.75 * rr; L[2].rotation.x = -Math.sin(st) * 0.7 * go + 0.3 * k; L[3].rotation.x = -Math.sin(st + 0.6) * 0.7 * go + 0.3 * k;
+      L[0].userData.knee.rotation.x = 0.3 * go + 1.1 * (1 - go); L[1].userData.knee.rotation.x = 1.15 * rr; L[2].userData.knee.rotation.x = 0; L[3].userData.knee.rotation.x = 0;
+      H.neck.rotation.x = mix(0.55, 0.78, go) - 0.3 * k;
+      A.upper.rotation.set(sample(UX, t) + 0.3 * k, sample(UY, t), sample(UZ, t)); A.head.rotation.set(sample(HX, t), sample(HY, t), 0);
+      worldQ(A.upper, QU); LW(A.upper, SH.copy(A.armR.position));
+      // (his shield: up over his head and his back as he goes under her)
+      w = hp(t, T_SW - 0.3, T_SW - 0.1, T_SW + 0.14, T_SW + 0.45);
+      if (w > 0) { KD(0.12, 0.5, 0.86, v1).normalize(); KD(-0.5, 0.86, -0.1, v3).normalize(); frameQ(q1, DN, v1, v3, XAX); q2.copy(QU).invert().multiply(q1); A.armL.quaternion.copy(QL0).slerp(q2, w); } else A.armL.quaternion.copy(QL0);
+      // (his sword arm: by what is set down for it; and, for the blow, his hand in the upright sheet she is flying in, and the blade laid at the middle of her)
+      crom(KARM, t, 3, o3); KD(o3[0], o3[1], o3[2], dA).normalize(); crom(KBL, t, 3, o3); KD(o3[0], o3[1], o3[2], dB).normalize(); KD(0, 0, 1, zs);
+      w = hp(t, T_HIT - 0.5, T_HIT - 0.34, T_BOT + 0.3, T_BOT + 0.62);
+      if (w > 0) {      // (the upright sheet she is flying in: his hand goes round in it, about his shoulder, and the blade with it)
+        hState(Math.min(t, T_BOT), HS); HW(HS.l, HS.y, HS.a, HPW); DW(0, Math.cos(HS.pit), Math.sin(HS.pit), AXD);
+        sa = (SH.x - vx0) * ax.x + (SH.z - vz0) * ax.z; rr = PL - ((SH.x - vx0) * lf.x + (SH.z - vz0) * lf.z); rr = Math.sqrt(Math.max(0.01, 0.1521 * SA * SA - rr * rr));
+        el = sample(PHK, t); wc = hp(t, T_HIT - 0.05, T_HIT, T_BOT, T_BOT + 0.04);
+        if (wc > 0) { v4.copy(HPW).addScaledVector(AXD, 0.66 * SV * sample(SAX, t)); el = mix(el, Math.atan2(v4.y - SH.y, sa - ((v4.x - vx0) * ax.x + (v4.z - vz0) * ax.z)), wc); }
+        HW(PL, 0, sa - rr * Math.cos(el), pA); pA.y = SH.y + rr * Math.sin(el); pA.sub(SH).normalize(); slerpDir(dA, pA, w, dA);      // (his arm: up and back over his shoulder, down through her, and on down)
+        el += sample(DLK, t); el = Math.max(el, -Math.asin(clamp((SH.y + dA.y * 0.39 * SA - BT - 0.05) / (1.73 * SA), 0, 1)));      // (never into the board: its point comes down to a finger's width off it)
+        DW(0, Math.sin(el), -Math.cos(el), pB); slerpDir(dB, pB, w, dB);      // (and the blade on the end of it: a little behind the arm going up and coming down, one line with it through her)
+        slerpDir(zs, DW(1, 0, 0, v2), w, zs);
+      }
+      frameQ(q1, DN, dA, KD(0, 0, 1, v2)); A.armR.quaternion.copy(q2.copy(QU).invert().multiply(q1));
+      QAR.copy(QU).multiply(A.armR.quaternion); frameQ(q1, YAX, dB, zs); A.sword.quaternion.copy(q2.copy(QAR).invert().multiply(q1));
+      k = ramp(t, DUR - 0.55, DUR - 0.1); if (k > 0) { A.armR.quaternion.slerp(QR0, k); A.sword.quaternion.slerp(QS0, k); }
+    }
+
+    // ---------------- The harpy ----------------
+    var HYK = null, HPK = null, TQ = new THREE.Quaternion(), FOOT = [TAL[0].userData.knee.children[2], TAL[1].userData.knee.children[2]], FQ0 = [FOOT[0].quaternion.clone(), FOOT[1].quaternion.clone()], HEAD2 = new THREE.Vector3(), liveW = [{}, {}];
+    function hState(t, o) {      // where she is (her hips), which way she heads, how she is banked and pitched
+      var u, g, th;
+      if (t <= T_HE) { o.a = H0 - hd1(t); o.l = L0 - LANE1; }
+      else if (t <= T_HX) { u = (t - T_HE) / T_HT; g = (u * u * u - 2 * u * u + u) * M0 + (-2 * u * u * u + 3 * u * u) + (u * u * u - u * u) * M1; th = PI * g; o.a = AH2 - RT * Math.sin(th); o.l = LC - RT * Math.cos(th); }
+      else { u = lin(t, T_HX, T_HIT); o.a = AH2 + D2 * (C1 * u + (1 - C1) * Math.pow(u, PP)) + (t > T_HIT ? VH2E * 0.8 * (t - T_HIT) : 0); o.l = PL; }
+      u = smooth(lin(t, T_HE - 0.2, T_HX + 0.14)); o.yaw = yawA + PI * (1 - u); o.bank = 0.75 * Math.sin(PI * u);      // (she comes round a little ahead of her way, and a little after it: a bird turns its body before its flight)
+      o.y = sample(HYK, t); o.pit = sample(HPK, t);
+      return o;
+    }
+    function wingLive(o, k, spd, b, b2) {      // her wings as she holds them about the board: k how far open where she hangs, spd how far out level in flight
+      var m = k + (1 - k) * spd, Ah = (0.76 + 0.54 * k) - (0.19 + 0.11 * k) * b, Wh2 = (PI + 0.05 - Ah) * (1 - k) + (0.25 - 0.25 * b2) * k, nn;
+      o.A = Ah + (1.2 - 0.33 * b - Ah) * spd; o.WR = Wh2 * (1 - spd); o.tw = spd; o.ex = 0.3 * b2 * spd; o.tilt = 0.04 * b2 * (1 - spd); o.sec = []; o.prim = []; o.cov = [];
+      for (nn = 0; nn < 6; nn++) o.sec.push((1.37 + 0.03 * nn + 0.08 * k - Ah + 0.05 * b2) * (1 - spd) + (0.42 - 0.05 * nn) * spd);
+      for (nn = 0; nn < 7; nn++) o.prim.push(((-0.06 * nn) * (1 - k) + (0.1 + 0.2 * nn) * k + 0.05 * b2) * (1 - spd) + (0.02 + 0.225 * nn) * spd);
+      for (nn = 0; nn < 4; nn++) o.cov.push((-0.09 * nn) * (1 - m) + (0.18 + 0.36 * nn) * m);
+    }
+    function wingTo(o, w, A2, WR, tw, ex, tilt, secA, primK) {      // ...turned, by so much (w), toward a shape of its own
+      var nn; if (w <= 0) return;
+      o.A += (A2 - o.A) * w; o.WR += (WR - o.WR) * w; o.tw += (tw - o.tw) * w; o.ex += (ex - o.ex) * w; o.tilt += (tilt - o.tilt) * w;
+      for (nn = 0; nn < 6; nn++) o.sec[nn] += (secA + 0.03 * nn - o.sec[nn]) * w;
+      for (nn = 0; nn < 7; nn++) o.prim[nn] += ((0.06 + 0.2 * nn) * primK - o.prim[nn]) * w;
+    }
+    function wingCopy(o, c2) { o.A = c2.A; o.WR = c2.WR; o.tw = c2.tw; o.ex = c2.ex; o.tilt = c2.tilt; o.sec = c2.sec.slice(); o.prim = c2.prim.slice(); o.cov = c2.cov.slice(); return o; }
+    function wingBits(q) {      // (the parts of a wing, found by how it is made: for the copy of her, which has no names)
+      var w = q.children[0], g = w.children.filter(function (x) { return !x.geometry; }), e = g[g.length - 1], h = e.children.filter(function (x) { return !x.geometry; });
+      return { q: q, twist: w, elbow: e, sec: g.slice(0, 6), prim: h.slice(0, 7), cov: h.slice(7, 11) };
+    }
+    function wingSet(Dd, s, o) {
+      var nn;
+      Dd.q.quaternion.setFromAxisAngle(ZAX, -s * o.A).multiply(q1.setFromAxisAngle(XAX, o.tilt));
+      Dd.twist.rotation.set(0, s * (PI / 2 - 0.55) * o.tw, 0); Dd.elbow.rotation.set(o.ex, 0, -s * o.WR);
+      for (nn = 0; nn < 6; nn++) Dd.sec[nn].rotation.z = -s * o.sec[nn];
+      for (nn = 0; nn < 7; nn++) Dd.prim[nn].rotation.z = -s * o.prim[nn];
+      for (nn = 0; nn < 4; nn++) Dd.cov[nn].rotation.z = -s * o.cov[nn];
+    }
+    var WB = [wingBits(WG[0]), wingBits(WG[1])];
+    function talon(i, T, yaw, pitch, w) {      // reaches that leg to put its foot at that place, by so much (w); the foot turned and tipped toes-down
+      var leg = TAL[i], knee = leg.userData.knee, r, R, al, k;
+      V.fly.updateWorldMatrix(true, false); V.fly.worldToLocal(v1.copy(T)); v1.x -= (i ? 0.075 : -0.075); v1.y += 0.06; v1.z -= 0.01;
+      r = v1.length(); R = Math.min(r, 0.3745); v1.multiplyScalar(1 / r);
+      al = Math.acos(clamp((0.04 + R * R - 0.030625) / (0.4 * R), -1, 1)); k = PI - Math.acos(clamp((0.04 + 0.030625 - R * R) / 0.07, -1, 1));
+      q1.setFromUnitVectors(DN, v1).multiply(q2.setFromAxisAngle(XAX, -al));
+      leg.quaternion.slerp(q1, w); knee.rotation.set(mix(knee.rotation.x, k, w), 0, 0);
+      q2.copy(vic.quaternion).multiply(V.fly.quaternion).multiply(leg.quaternion).multiply(knee.quaternion).invert().multiply(q3.setFromAxisAngle(YAX, yaw).multiply(q4.setFromAxisAngle(XAX, pitch)));
+      FOOT[i].quaternion.slerp(q2, w);
+    }
+    function poseH(t) {
+      var r, k, w, w2, hov, b, b2, ph, i, o, tt = Math.min(t, T_BOT);
+      if (torn) return;
+      V.base.visible = false; r = hState(tt, HS); HW(r.l, 0, r.a, v1); vic.position.set(v1.x, BT, v1.z); vic.rotation.set(0, r.yaw, 0);
+      V.fly.position.set(0, r.y / SV, 0); V.fly.rotation.set(r.pit, 0, r.bank); V.upper.rotation.set(0, 0, 0);
+      w = hp(tt, T_SW - 0.24, T_SW - 0.07, T_SW + 0.06, T_SW + 0.26); w2 = ramp(tt, T_HIT - 0.3, T_HIT - 0.08);      // (the two times she strikes)
+      hov = hp(tt, T_HX - 0.1, T_HX + 0.15, T_HIT - 0.6, T_HIT - 0.3);                                               // (and hangs, between)
+      V.head.rotation.set(-0.4 + 0.5 * Math.max(w, w2) + 0.3 * hov, 0.5 * hp(tt, T_HE, T_HE + 0.25, T_HX - 0.2, T_HX + 0.1), 0);
+      ph = V.phase + 9.6 * tt + 3.0 * ramp(tt, T_HX, T_HIT) * (tt - T_HX); b = Math.sin(ph); b2 = Math.sin(ph - 0.9);
+      for (i = 0; i < 2; i++) {
+        o = liveW[i]; wingLive(o, 1, 1 - 0.75 * hov, b, b2);
+        wingTo(o, Math.max(w, w2), 0.5 - 0.12 * b, 0.12, 0.25, -0.35, -0.45, 0.5, 0.55);      // (thrown up and back, to stop her in the air as her feet go out)
+        wingTo(o, hp(tt, T_HE - 0.12, T_HE + 0.28, T_HX - 0.3, T_HX + 0.05), i ? 0.75 : 1.5, 0.1, 0.8, 0.1, 0, 0.42, 0.9);      // (banked round: the one wing high, the other down)
+        wingSet(WB[i], i ? 1 : -1, o);
+        TAL[i].quaternion.setFromAxisAngle(XAX, 0.45 - 0.55 * hov); TAL[i].userData.knee.rotation.set(0.35 + 0.5 * hov, 0, 0); FOOT[i].quaternion.copy(FQ0[i]);
+        if (w > 0) talon(i, v2.copy(HEAD1).addScaledVector(DW(i ? -1 : 1, 0, 0, v3), 0.07), r.yaw, 0.5, w);
+        if (w2 > 0) talon(i, v2.copy(HEAD2).addScaledVector(DW(i ? 1 : -1, 0, 0, v3), 0.07), r.yaw, 0.4, w2);
+      }
+      V.tailF.rotation.x = 1.3 - 0.5 * Math.max(w, w2, hov) + 0.05 * b;
+    }
+
+    // ---------------- The two of her ----------------
+    var torn = false, HL = null, HR = null, plA = null, plB = null, QB = new THREE.Quaternion(), QREST = [new THREE.Quaternion(), new THREE.Quaternion()], HREST = [0.2 * SV, 0.014], GRV = 9.5, VUP = [-4.2, -2.2], TAUL = [0.5, 0.5], TLAND = 0.5, VFW = [-2.4, 2.4], VLAT = [0, 3.2], HB = [null, null], HWB = [null, null], HLEG = [null, null], HLW = [{}, {}], TW0 = [null, null], LQ0 = [null, null], LK0 = [0, 0], ORG = [], FTH = [], WET = new THREE.Group();
+    var LUNG = mat(0xd49a9a, 0, 0.6), GUT = mat(0xc98a84, 0, 0.55), LIVER = mat(0x6e1f24, 0, 0.5);
+    function cloneOf(o) { var stq = [], cl; o.traverse(function (n) { stq.push([n, n.userData]); n.userData = {}; }); try { cl = o.clone(true); } finally { stq.forEach(function (p) { p[0].userData = p[1]; }); } return cl; }
+    function clipTo(o, pl) { o.traverse(function (n) { if (n.material) { n.material = n.material.clone(); n.material.clippingPlanes = [pl]; n.material.clipShadows = true; n.material.side = THREE.DoubleSide; } }); }
+    function slab(g, m, s, d, y, z, h, w, rx) { var b2 = part(box(0.004, h, w), m, s * d, y, z, g); if (rx) b2.rotation.x = rx; return b2; }
+    function lump(g, m, s, d, y, z, r, sc) { var b2 = part(new THREE.SphereGeometry(r, 7, 5), m, s * d, y, z, g); b2.scale.set(sc[0], sc[1], sc[2]); return b2; }
+    function face(h, hd, s) {      // (the cut face of one half of her: the rind of skin and flesh, the dark hollow in it, her backbone and ribs, and what she was full of; and that half of her head)
+      var g = new THREE.Group(), g2 = new THREE.Group(), i, m; h.add(g); hd.add(g2);
+      slab(g, GASH_FLESH, s, 0.003, -0.02, 0, 0.17, 0.27); slab(g, GASH_FLESH, s, 0.003, 0.125, 0, 0.12, 0.2); slab(g, GASH_FLESH, s, 0.003, 0.28, 0, 0.2, 0.235); slab(g, GASH_FLESH, s, 0.003, 0.445, 0, 0.09, 0.08);
+      slab(g, GASH_DEEP, s, 0.005, 0.29, 0.014, 0.16, 0.165); slab(g, GASH_DEEP, s, 0.005, 0.07, 0.016, 0.26, 0.15); slab(g, GASH_DEEP, s, 0.005, 0.445, 0.008, 0.08, 0.024);
+      slab(g, IVORYISH, s, 0.007, 0.2, -0.088, 0.56, 0.024); for (i = 0; i < 7; i++) slab(g, GASH_DEEP, s, 0.009, -0.04 + i * 0.075, -0.088, 0.007, 0.028);
+      for (i = 0; i < 4; i++) slab(g, IVORYISH, s, 0.008, 0.225 + i * 0.042, 0.02, 0.01, 0.14, 0.25);
+      lump(g, LUNG, s, 0.012, 0.315, -0.012, 0.045, [0.8, 1.5, 1.15]); lump(g, LIVER, s, 0.016, 0.265, 0.05, 0.028, [0.9, 1.2, 1]); lump(g, LIVER, s, 0.012, 0.185, 0.03, 0.04, [0.7, 0.9, 1.5]);
+      for (i = 0; i < 5; i++) { m = part(cyl(0.019, 0.019, 0.1, 6), GUT, s * 0.017, 0.115 - i * 0.036, 0.018 * (i % 2 ? 1 : -1), g); m.rotation.x = PI / 2 + 0.35 * (i % 2 ? 1 : -1); }
+      slab(g2, GASH_FLESH, s, 0.003, 0, 0, 0.17, 0.15); slab(g2, IVORYISH, s, 0.005, 0.012, -0.006, 0.14, 0.125); lump(g2, LUNG, s, 0.006, 0.024, -0.012, 0.05, [0.5, 1, 1.05]); slab(g2, GASH_DEEP, s, 0.008, -0.05, 0.04, 0.012, 0.06); slab(g2, BLOOD, s, 0.009, -0.03, 0.02, 0.05, 0.008);
+      for (i = 0; i < 3; i++) slab(g2, IVORYISH, s, 0.009, -0.045, 0.036 + 0.012 * i, 0.009, 0.009);
+    }
+    function tear() {      // (from here on there are two of her: each shows one side only. They leave the piece she was and are things of the board's)
+      var iu = V.fly.children.indexOf(V.upper), ih = V.upper.children.indexOf(V.head), iw = V.upper.children.indexOf(V.armR), il = V.fly.children.indexOf(TAL[0]), i, m, k2;
+      torn = true; poseHnow(T_HIT + 0.012);
+      board.attach(V.fly); HL = V.fly; HL.updateWorldMatrix(true, false);
+      try { HR = cloneOf(HL); board.add(HR); HR.position.copy(HL.position); HR.quaternion.copy(HL.quaternion); HR.scale.copy(HL.scale);
+        if (THREE.Plane) { renderer.localClippingEnabled = true; plA = new THREE.Plane(); plB = new THREE.Plane(); clipTo(HL, plA); clipTo(HR, plB); } } catch (err) { HR = null; }
+      face(HL, V.head, 1); HB[1] = HL; HWB[1] = WB[1]; HLEG[1] = TAL[1];
+      if (HR) { face(HR, HR.children[iu].children[ih], -1); HB[0] = HR; HWB[0] = wingBits(HR.children[iu].children[iw]); HLEG[0] = HR.children[il]; HLEG[0].userData.knee = HLEG[0].children[1]; }
+      QB.copy(HL.quaternion); hState(T_BOT, HS); PBA = HS.a; PBY = BT + HS.y; for (i = 0; i < 2; i++) TAUL[i] = (VUP[i] + Math.sqrt(VUP[i] * VUP[i] + 2 * GRV * (HS.y - HREST[i]))) / GRV; TLAND = Math.max(TAUL[0], TAUL[1]);
+      for (i = 0; i < 2; i++) { QREST[i].setFromAxisAngle(YAX, yawA).multiply(q1.setFromAxisAngle(XAX, PI / 2)).multiply(q2.setFromAxisAngle(YAX, PI / 2 - (i ? 0.02 : 0.12))); TW0[i] = wingCopy({}, liveW[i]); if (HLEG[i]) { LQ0[i] = HLEG[i].quaternion.clone(); LK0[i] = HLEG[i].userData.knee.rotation.x; } }
+    }
+    function poseHnow(t) { torn = false; poseH(t); torn = true; }
+    function halves(t) {      // the two halves of her: still together on the blade; then each its own way, over and down; and lying
+      var tau = t - T_BOT, i, s, k, y, d, hb, o, fl;
+      if (!torn) return;
+      for (i = 0; i < 2; i++) {
+        hb = HB[i]; if (!hb) continue; s = i ? 1 : -1;
+        if (tau <= 0) { hState(t, HS); HW(HS.l, HS.y, HS.a, hb.position); hb.quaternion.copy(QB); k = lin(t, T_HIT, T_BOT); hb.position.addScaledVector(DW(1, 0, 0, v2), s * 0.02 * k); continue; }
+        d = Math.min(tau, TAUL[i]); k = tau > TAUL[i] ? 0.04 * (1 - Math.exp(-(tau - TAUL[i]) / 0.04)) : 0; fl = smooth(clamp01(tau / TAUL[i]));      // (k: the little way it goes on along the board at the speed it came down with, and stops)
+        y = PBY + VUP[i] * d - 0.5 * GRV * d * d; if (tau >= TAUL[i]) y = BT + HREST[i] + 0.02 * Math.exp(-(tau - TAUL[i]) / 0.06) * Math.abs(Math.sin((tau - TAUL[i]) * 24));
+        HW(PL + s * 0.02 + (i ? VLAT[1] * Math.min(d, 0.12) + 0.6 * Math.max(0, d - 0.12) + 0.6 * k : 3.0 * k), 0, PBA + VFW[i] * (d + k), hb.position); hb.position.y = Math.max(y, BT + HREST[i] * fl + 0.2 * SV * (1 - fl));
+        hb.quaternion.copy(QB).slerp(QREST[i], tau <= TAUL[i] ? 0.9 * smooth(clamp01((tau - 0.04) / (TAUL[i] - 0.04))) : 1 - 0.1 * Math.exp(-(tau - TAUL[i]) / 0.045));
+        // (its wing: let go, trailing; then folded under it. Its leg: slack)
+        o = wingCopy(HLW[i], TW0[i]); k = ramp(tau, 0.02, TAUL[i] * 0.9); wingTo(o, k, i ? 2.85 : 2.35, i ? 0.25 : 0.55, 0, 0.1, i ? 0.05 : 0.3, 1.25, 0.12); wingSet(HWB[i], s, o);
+        HLEG[i].quaternion.copy(LQ0[i]).slerp(q1.setFromAxisAngle(XAX, 0.2), k); HLEG[i].userData.knee.rotation.set(mix(LK0[i], 0.5, k), 0, 0);
+        if (t > T_SINK) dwindle(hb, 1 - smooth(lin(t, T_SINK, T_SINK + 0.7)));
+      }
+    }
+    var PBA = 0, PBY = 0;
+    // (what was inside her, and some of her feathers: each on its own way down to the board)
+    (function () { var i, m, sd = 7717, R = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, G = [cyl(0.028, 0.028, 0.17, 6), cyl(0.026, 0.026, 0.13, 6), new THREE.SphereGeometry(0.045, 6, 4), new THREE.SphereGeometry(0.035, 6, 4)];
+      for (i = 0; i < 8; i++) { m = new THREE.Mesh(G[i % 4], i % 4 === 2 ? LIVER : i % 4 === 3 ? LUNG : GUT); m.castShadow = true; m.visible = false; board.add(m); ORG.push({ m: m, v: [0.35 * (R() - 0.5) + 0.15, 0.2 + 0.9 * R(), 1.3 + 1.3 * R()], y0: 0.1 + 0.4 * R(), r: [R() * 6, R() * 6, 3 + 5 * R()], h: i % 4 < 2 ? 0.03 : 0.035 }); }
+      for (i = 0; i < 14; i++) { m = new THREE.Mesh(box(0.045, 0.004, 0.16), i % 3 ? HP.feather : HP.feather2); m.visible = false; board.add(m); FTH.push({ m: m, v: [1.6 * (R() - 0.5), 0.4 + 1.6 * R(), 0.5 + 2.4 * R()], y0: 0.15 + 0.5 * R(), ph: R() * 6, w: 2 + 2 * R(), fs: 0.5 + 0.4 * R() }); }
+    })();
+    function loose(t) {
+      var tau = t - T_BOT, i, O, d, tl, y, s = 1 - smooth(lin(t, T_SINK, T_SINK + 0.7));
+      for (i = 0; i < ORG.length; i++) {
+        O = ORG[i]; O.m.visible = torn && tau > 0; if (!torn || tau <= 0) continue;
+        tl = (O.v[1] + Math.sqrt(O.v[1] * O.v[1] + 2 * GRV * (PBY + O.y0 * SV - BT - O.h))) / GRV; d = Math.min(tau, tl); y = PBY + O.y0 * SV + O.v[1] * d - 0.5 * GRV * d * d;
+        HW(PL + O.v[0] * d, 0, PBA + O.v[2] * d + (tau > tl ? 0.1 * (1 - Math.exp(-(tau - tl) / 0.1)) : 0), O.m.position); O.m.position.y = Math.max(BT + O.h, y);
+        O.m.rotation.set(O.r[0] + O.r[2] * d, O.r[1], tau > tl ? PI / 2 : O.r[2] * d * 0.7); O.m.scale.setScalar(Math.max(0.001, SV * s));
+      }
+      for (i = 0; i < FTH.length; i++) {
+        O = FTH[i]; tau = t - T_HIT - 0.012; O.m.visible = torn && tau > 0; if (!torn || tau <= 0) continue;
+        d = 1 - Math.exp(-tau / 0.35); y = PBY + O.y0 * SV + O.v[1] * 0.35 * d - O.fs * Math.max(0, tau - 0.25);
+        HW(PL + O.v[0] * 0.35 * d + 0.1 * Math.sin(O.w * tau + O.ph) * Math.min(1, tau), 0, PBA - VH2E * 0.05 + O.v[2] * 0.35 * d, O.m.position); O.m.position.y = Math.max(BT + 0.008, y);
+        if (y > BT + 0.008) O.m.rotation.set(0.5 * Math.sin(O.w * tau + O.ph), O.ph + tau * 1.3, 0.6 * Math.cos(O.w * tau * 0.8 + O.ph)); else O.m.rotation.set(0, O.ph, 0);
+        O.m.scale.setScalar(Math.max(0.001, SV * s));
+      }
+    }
+
+    var c = beginCine(att, vic, { x: ax.x, z: ax.z }, DUR, function (sv) { return [{ px: sv.mx, py: 1.5, pz: sv.mz + 3, lx: sv.mx, ly: 0.9, lz: sv.mz }, { px: sv.mx, py: 1.5, pz: sv.mz + 3, lx: sv.mx, ly: 0.9, lz: sv.mz }, { px: sv.mx, py: 1.5, pz: sv.mz + 3, lx: sv.mx, ly: 0.9, lz: sv.mz }]; });
+    c.vicFree = true; c.place = function () {}; c.cutAB = [[0, 0]]; c.cutBC = [[0, 0]]; c.camW = [[0, 1], [DUR - 0.6, 1], [DUR, 0]];
+    c.speed = [[0, 1], [T_SW - 0.14, 1], [T_SW - 0.07, 0.28], [T_SW + 0.1, 0.28], [T_SW + 0.22, 1], [T_HIT - 0.14, 1], [T_HIT - 0.06, 0.13], [T_BOT + 0.05, 0.13], [T_BOT + 0.2, 0.5], [T_BOT + 0.45, 1]];
+    function at(t, fn) { c.events.push({ t: t, fn: fn }); }
+    function span(t0, t1, fn) { c.spans.push({ t0: t0, t1: t1, fn: fn }); }
+    var KC = 1 + (c.ds - 1) * 0.6, camNow = { p: new THREE.Vector3(), l: new THREE.Vector3() };
+
+    // ---------------- Worked out beforehand: how high his head and his sword shoulder are, for her to come at ----------------
+    (function () {
+      var n, yS, yH;
+      HYK = [[0, 2.2], [DUR, 2.2]]; HPK = [[0, 0.5], [DUR, 0.5]];
+      for (n = 0; n < 2; n++) {
+        poseK(T_SW - 0.3); LW(A.head, HEAD1.set(0, 0.03, 0)); HEAD1.addScaledVector(DW(0, 0, 1, v2), kState(T_SW, KS).a - kState(T_SW - 0.3, KS).a); HDY = HEAD1.y;
+        poseK(T_HIT - 0.3); SHY = SH.y; yS = HDY - BT + 0.3; yH = SHY - BT + 0.2 - 0.64 * SV;
+        HYK = [[0, yS + 0.12], [T_SW - 0.3, yS + 0.1], [T_SW, yS], [T_SW + 0.35, yS + 0.3], [T_HE, yS + 0.42], [T_HX, yS + 0.5], [Math.max(T_HX + 0.05, T_HIT - 0.4), yH + 0.42], [T_HIT, yH], [DUR, yH]];
+        HPK = [[0, 0.55], [T_SW - 0.26, 0.55], [T_SW - 0.06, -0.25], [T_SW + 0.06, -0.25], [T_SW + 0.3, 0.5], [T_HE, 0.45], [T_HX, 0.1], [Math.max(T_HX + 0.05, T_HIT - 0.55), 0.12], [T_HIT - 0.28, 0.6], [T_HIT - 0.06, -0.14], [DUR, -0.14]];
+      }
+      kState(T_HIT, KS); HW(L0 + 0.04, HDY - BT - 0.1, KS.a + 0.05, HEAD2);
+      for (n = 0; n < 2; n++) {      // (how high his arm is as the blade comes on to the crown of her head, and as it leaves her)
+        poseK(T_HIT); hState(T_HIT, HS); HW(HS.l, HS.y, HS.a, v5); DW(0, Math.cos(HS.pit), Math.sin(HS.pit), v6); v5.addScaledVector(v6, 0.66 * SV * 1.02); yS = Math.atan2(v5.y - SH.y, (SH.x - v5.x) * ax.x + (SH.z - v5.z) * ax.z);
+        poseK(T_BOT); hState(T_BOT, HS); HW(HS.l, HS.y, HS.a, v5); DW(0, Math.cos(HS.pit), Math.sin(HS.pit), v6); v5.addScaledVector(v6, 0.66 * SV * -0.2); yH = Math.atan2(v5.y - SH.y, (SH.x - v5.x) * ax.x + (SH.z - v5.z) * ax.z);
+        PHK = [[0, 1.3], [T_GO, 1.35], [T_HIT - 0.36, 1.9], [T_HIT - 0.16, 1.85], [T_HIT, yS], [T_BOT, yH], [T_BOT + 0.09, -1.1], [T_BOT + 0.2, -1.32], [T_BOT + 0.36, -1.2], [T_BOT + 0.72, -1.0], [DUR, -1.0]];
+      }
+    })();
+
+    // ---------------- Blood ----------------
+    var BK = bloodKit(c, 5521);
+    function midW(out) { hState(Math.min(c.t, T_BOT), HS); return HW(HS.l, HS.y + 0.3 * SV, HS.a, out); }
+    function halfW(i) { return function (out) { var hb = HB[i] || HB[1]; if (!hb) return midW(out); hb.updateWorldMatrix(true, false); return hb.localToWorld(out.set(0, 0.25, 0)); }; }
+    (function () {
+      var i;
+      BK.spray(T_HIT + 0.004, 22, 0.0018, function (out) { hState(T_HIT, HS); return HW(HS.l, HS.y + 0.62 * SV, HS.a, out); }, function (v, r) { var s = r[0] < 0.5 ? -1 : 1, k = 0.5 + 1.9 * r[1]; v.set(lf.x * s * k + ax.x * (0.4 + 1.5 * r[3]), 0.7 + 2.2 * r[2], lf.z * s * k + ax.z * (0.4 + 1.5 * r[3])); });      // (out of the top of her head, to either side of the blade)
+      BK.spray(T_HIT + 0.02, 18, 0.0025, midW, function (v, r) { var s = r[0] < 0.5 ? -1 : 1, k = 0.4 + 1.7 * r[1]; v.set(lf.x * s * k + ax.x * (0.8 + 1.6 * r[3]), 0.2 + 2.0 * r[2], lf.z * s * k + ax.z * (0.8 + 1.6 * r[3])); });      // (and all down her, as it goes through)
+      for (i = 0; i < 14; i++) (function (te, j) { BK.spray(te, 1, 0, halfW(j), function (v, r) { var g = j ? 1 : -1; v.set(ax.x * g * (1.2 + r[0]) + lf.x * (r[1] - 0.5), 0.3 + 0.8 * r[2], ax.z * g * (1.2 + r[0]) + lf.z * (r[1] - 0.5)); }); })(T_BOT + 0.03 + i * 0.03, i % 2);      // (off each half, on its way down)
+      BK.spray(T_BOT + 0.1, 8, 0.012, function (out) { return LW(A.sword, out.set(0, 0.8, 0)); }, function (v, r) { v.set(-ax.x * (0.8 + 1.4 * r[0]) + lf.x * (r[1] - 0.5), 0.3 + 1.0 * r[2], -ax.z * (0.8 + 1.4 * r[0]) + lf.z * (r[1] - 0.5)); });      // (off the blade, as it comes through)
+      BK.pool(T_BOT + TLAND + 0.05, function (out) { halfW(0)(out); out.y = BT; return out; }, 0.36, 2.2); BK.pool(T_BOT + TLAND + 0.05, function (out) { halfW(1)(out); out.y = BT; return out; }, 0.38, 2.4);
+      BK.pool(T_BOT + 0.5, function (out) { HW(PL + 0.1, 0, PBA + 0.6, out); out.y = BT; return out; }, 0.22, 1.6);
+    })();
+    part(box(0.098, 0.62, 0.0215), BLOOD, 0, 0.82, 0, WET); part(box(0.05, 0.22, 0.022), BLOOD, 0.012, 0.42, 0, WET); WET.visible = false; A.sword.add(WET);
+    function gore(t) {
+      var i, hb;
+      for (i = 0; i < 2; i++) { hb = HB[i]; if (!hb) continue; hb.updateWorldMatrix(true, false); hb.localToWorld(v1.set(0, 0, 0)); hb.localToWorld(v2.set(i ? 1 : -1, 0, 0)).sub(v1).normalize(); if (i ? plA : plB) (i ? plA : plB).setFromNormalAndCoplanarPoint(v2, v1); }
+      WET.visible = t >= T_BOT - 0.02; if (t > T_SINK) BK.sink(lin(t, T_SINK, T_SINK + 0.7));
+    }
+    at(T_HIT, function () { midW(v1); burst(v1.x, v1.y + 0.3, v1.z, 0xa81414, 20, 2.2, 0); burst(v1.x, v1.y, v1.z, HP.feather.color.getHex(), 12, 1.8, 0); c.shake = Math.max(c.shake, 0.32); });
+    at(T_BOT, function () { midW(v1); burst(v1.x, v1.y - 0.2, v1.z, 0xa81414, 14, 1.6, 0); });
+    at(T_BOT + TLAND, function () { c.shake = Math.max(c.shake, 0.12); });
+
+    // ---------------- The camera: one, all the way, from beyond the end he turns at ----------------
+    var CA = KT + 2.0, CAK = Math.min(CA, AHK + 4.0), XL = L0 + 1.15, AX1 = K0 + kd1(T_SW);
+    function ck(t, l, u, a, ll, lu, la) {      // (a place for it to be at a time, and what it looks at: drawn in toward that, if need be, until it is inside the hall)
+      var f = KC, n, x, z;
+      for (n = 0; n < 16; n++) { x = vx0 + lf.x * (ll + (l - ll) * f) + ax.x * (la + (a - la) * f); z = vz0 + lf.z * (ll + (l - ll) * f) + ax.z * (la + (a - la) * f); if (Math.abs(x) <= 5.15 && Math.abs(z) <= 5.15) break; f *= 0.95; }
+      return [t, ll + (l - ll) * f, lu + (u - lu) * f, la + (a - la) * f, ll, lu, la];
+    }
+    var CK = [ck(0, XL + 0.15, 2.6, CA + 0.2, L0 - 0.15, 1.6, AX1 + 0.9), ck(T_SW, XL, 2.3, CA - 0.2, L0 - 0.12, 1.65, AX1 + 0.1), ck(T_KT, XL + 0.3, 2.0, CA + 0.8, L0, 1.3, KT - 0.15), ck(T_GO, XL + 0.1, 2.05, CA + 0.5, L0 + 0.15, 1.5, KT - 1.0),
+      ck(T_HIT, XL - 0.2, 2.05, CAK - 0.25, PL - 0.05, 1.6, AHK + 0.2), ck(T_BOT + 0.75, XL, 2.05, CAK, PL, 0.6, AHK + 0.3), ck(DUR + 1, XL + 0.1, 2.1, CAK, PL - 0.1, 0.75, AHK + 0.1)];
+    function cams(t) {
+      var j = 0, u, n, Kc = CK;
+      while (j < Kc.length - 2 && Kc[j + 1][0] < t) j++; u = smooth(clamp((t - Kc[j][0]) / (Kc[j + 1][0] - Kc[j][0]), 0, 1));
+      HW(mix(Kc[j][1], Kc[j + 1][1], u) + (Kc[j][7] || 0) * Math.sin(Math.PI * u), mix(Kc[j][2], Kc[j + 1][2], u), mix(Kc[j][3], Kc[j + 1][3], u), camNow.p); HW(mix(Kc[j][4], Kc[j + 1][4], u), mix(Kc[j][5], Kc[j + 1][5], u), mix(Kc[j][6], Kc[j + 1][6], u), camNow.l);
+      for (n = 0; n < 3; n++) { c.shots[n].px = camNow.p.x; c.shots[n].py = camNow.p.y; c.shots[n].pz = camNow.p.z; c.shots[n].lx = camNow.l.x; c.shots[n].ly = camNow.l.y; c.shots[n].lz = camNow.l.z; }
+    }
+    function ghostNear(x, z, r) { fighters.forEach(function (f) { if (f === att || f === vic || c.ghosts.indexOf(f) >= 0) return; if (Math.pow(f.position.x - x, 2) + Math.pow(f.position.z - z, 2) < r * r) { setGhost(f, true); c.ghosts.push(f); } }); }
+    function camGo(t) { cams(t); }
+    (function () { var t2, n2, l2;      // (whoever stands where any of it happens, or between it and the camera)
+      for (n2 = 0; n2 <= 14; n2++) for (l2 = -0.6; l2 <= 1.21; l2 += 0.6) { HW(L0 + l2, 0, mix(AR.aMin - 0.4, KT + 0.9, n2 / 14), v1); ghostNear(v1.x, v1.z, 0.8); }
+      for (t2 = 0; t2 <= DUR; t2 += 0.1) { camGo(t2); ghostNear(camNow.p.x, camNow.p.z, 1.3); for (n2 = 1; n2 < 9; n2++) ghostNear(camNow.p.x + (camNow.l.x - camNow.p.x) * n2 / 8, camNow.p.z + (camNow.l.z - camNow.p.z) * n2 / 8, 0.9); }
+    })();
+
+    // ---------------- Every frame ----------------
+    function poseAll(t) { poseK(t); if (t >= T_HIT + 0.012 && !torn) tear(); poseH(t); halves(t); loose(t); gore(t); }
+    span(0, DUR, function () {
+      var t = c.t, s, i, d;
+      poseAll(t);
+      if (t > T_SW - 0.25 && t < T_SW + 0.3) {      // (how near her claws come to him as she goes over)
+        for (i = 0; i < 2; i++) { LW(FOOT[i], v1.set(0, -0.05, 0.12)); LW(A.head, v2.set(0, 0.03, 0)); M.miss = Math.min(M.miss, v1.distanceTo(v2) - 0.13 * SA); LW(A.upper, v2.set(0, 0.3, -0.05)); M.miss = Math.min(M.miss, v1.distanceTo(v2) - 0.2 * SA); LW(A.armL, v2.set(0.075, -0.2, 0)); M.miss = Math.min(M.miss, v1.distanceTo(v2) - 0.2 * SA); }
+        LW(V.fly, v1.set(0, 0, 0)); LW(A.head, v2.set(0, 0.03, 0)); M.lane = Math.min(M.lane, v1.distanceTo(v2));
+      }
+      if (t >= T_HIT - 0.01 && t <= T_BOT + 0.01) {      // (how far off the middle of her the blade is, where it is in her; and how far his hand is from her)
+        hState(Math.min(t, T_BOT), HS);
+        HW(HS.l, HS.y, HS.a, v3); for (s = 0.2; s <= 1.45; s += 0.1) { LW(A.sword, v1.set(0, s, 0)); d = (v1.x - v3.x) * Math.cos(HS.yaw) - (v1.z - v3.z) * Math.sin(HS.yaw); if (v1.y > v3.y - 0.1 * SV && v1.y < v3.y + 0.66 * SV && Math.abs((v1.x - v3.x) * Math.sin(HS.yaw) + (v1.z - v3.z) * Math.cos(HS.yaw)) < 0.16) M.ax = Math.max(M.ax, Math.abs(d)); }
+        LW(A.sword, v1.set(0, 0, 0)); HW(HS.l, HS.y + 0.3 * SV, HS.a, v2); d = v1.distanceTo(v2); if (!M.rch0) M.rch0 = d; M.rch1 = d;
+      }
+      d = Math.sqrt(Math.pow(att.position.x - (HB[1] ? HB[1].position.x : vic.position.x), 2) + Math.pow(att.position.z - (HB[1] ? HB[1].position.z : vic.position.z), 2)); if (t > T_BOT) M.pas = Math.min(M.pas, d);
+      if (t > T_BOT && t < T_SINK) [[H.legs[0].userData.knee, 0, -0.25, 0, 0.07], [H.legs[1].userData.knee, 0, -0.25, 0, 0.07], [H.legs[0], 0, -0.2, 0, 0.08], [H.legs[1], 0, -0.2, 0, 0.08], [H.legs[2].userData.knee, 0, -0.25, 0, 0.07], [H.legs[3].userData.knee, 0, -0.25, 0, 0.07], [A.upper, 0, 0.3, 0, 0.19], [A.head, 0, 0.03, 0, 0.13], [A.armR, 0, -0.2, 0, 0.07], [A.armR, 0, -0.36, 0, 0.07], [root, -0.3, 0.72, 0.05, 0.1], [root, 0, 0.95, -0.4, 0.24], [root, 0, 0.95, 0.15, 0.24], [H.head, 0, 0, 0.1, 0.14]].forEach(function (K, kn) {      // (how near either half of her comes to him or his horse as they go by)
+        LW(K[0], v1.set(K[1], K[2], K[3])); for (i = 0; i < 2; i++) if (HB[i]) { HB[i].updateWorldMatrix(true, false); HB[i].worldToLocal(v2.copy(v1)); s = K[4] * SA / SV; d = (i ? 1 : -1) * v2.x; d = Math.max(-d - s, d - 0.17 - s, Math.abs(v2.z) - 0.15 - s, v2.y - 0.64 - s, -0.1 - v2.y - s) * SV; if (d < M['cl' + i]) { M['cl' + i] = d; M['clT' + i] = t; M['clK' + i] = kn; } if (d < M.cl) M.cl = d; } });
+      if (t > T_HIT - 0.5 && t < T_SINK) { LW(A.sword, v1.set(0, 1.48, 0)); M.tip = Math.min(M.tip, v1.y - BT); }
+      if (t > T_BOT + 0.03 && t < T_SINK) for (s = 0.25; s <= 1.45; s += 0.1) { LW(A.sword, v1.set(0, s, 0)); for (i = 0; i < 2; i++) if (HB[i]) { HB[i].updateWorldMatrix(true, false); HB[i].worldToLocal(v2.copy(v1)); d = (i ? 1 : -1) * v2.x; if (d > 0 && Math.abs(v2.z) < 0.12 && v2.y > -0.08 && v2.y < 0.6 && Math.min(d, 0.12 - Math.abs(v2.z)) > M.bl) { M.bl = Math.min(d, 0.12 - Math.abs(v2.z)); M.blT = t; M.blI = i + s * 0.1; M.blY = v2.y; } } }
+      M.ed = Math.max(M.ed, Math.abs(att.position.x), Math.abs(att.position.z)); for (i = 0; i < 2; i++) if (HB[i] && t > T_BOT + TLAND) M.ed = Math.max(M.ed, Math.abs(HB[i].position.x), Math.abs(HB[i].position.z));
+      camGo(t);
+    });
+
+    c.end = function () {      // (the two halves of her, and all that came out of her, gone; the knight as he was made, where she hung)
+      BK.end(); A.sword.remove(WET); if (HL && HL.parent === board) board.remove(HL); if (HR && HR.parent === board) board.remove(HR);
+      ORG.forEach(function (O) { board.remove(O.m); }); FTH.forEach(function (O) { board.remove(O.m); }); removePiece(vic);
+      KEEP.forEach(function (e) { e[0].position.copy(e[1]); e[0].quaternion.copy(e[2]); e[0].scale.copy(e[3]); });
+      HW(0, 0, 0, v1); att.position.set(v1.x, BT, v1.z); att.rotation.set(0, yawA + PI, 0); A.busy = false; done();
+    };
+    c.dbg = { T: { sw: T_SW, br: T_BR, kt: T_KT, ts: T_TS, te: T_TE, he: T_HE, hx: T_HX, go: T_GO, hit: T_HIT, bot: T_BOT, halt: T_HALT, sink: T_SINK, dur: DUR },
+      st: function () { var o = { yaw: +(yawA * 180 / PI).toFixed(0), l0: L0, K0: +K0.toFixed(2), KT: +KT.toFixed(2), H0: +H0.toFixed(2), HT: +HT.toFixed(2), aHk: +AHK.toFixed(2), aKk: +AKK.toFixed(2), vh2: +VH2E.toFixed(2), pp: +PP.toFixed(2), twin: !!HR, planes: !!plA }, k2; for (k2 in M) o[k2] = +M[k2].toFixed(3); return o; } };
+    [UX, UY, UZ, HX, HY, KARM, KBL, PHK, DLK, SAX, HYK, HPK, CK, c.speed].forEach(function (K) { var n; for (n = 1; n < K.length; n++) if (K[n][0] < K[n - 1][0]) M.ord++; });      // (every list of times in its order: counted, for the testing of it)
+    poseAll(0); camGo(0);
+    cine = c;
+  }
+  execKnightHarpyTwoBirds.title = 'Two Birds';
+  execKnightHarpyTwoBirds.gap = function (to, dir, dist) { return dist; };
+  // (end of the knight and the harpy)
+
   // KNIGHT x KNIGHT #1 — "Joust": the two knights charge each other with swords levelled like lances, passing right side
   // to right side. Just before they meet the winner's blade takes the loser's and eases it out wide. Then the winner's
   // point goes through the loser's chest and lifts him out of his saddle; he is carried along on the blade as his horse
@@ -29185,7 +29582,23 @@
     var sq1 = new THREE.Quaternion().setFromAxisAngle(YAX, Math.atan2(SPW.x, SPW.z)).multiply(new THREE.Quaternion().setFromAxisAngle(XAX, PI / 2)), SH_R = 0.275 * SV, SH_FLY = 0.5;
     SHP.y = FLR + 0.011 * SV;
     var rA = { rx: A.armR.rotation.x, rz: A.armR.rotation.z, re: A.armR.userData.elbow.rotation.x, lx: A.armL.rotation.x, lz: A.armL.rotation.z, le: A.armL.userData.elbow.rotation.x };
-    var TXR = [0.2, -0.34, 0.14], TZR = [0.13, -0.27, 0.14], REAR = [0.02, -0.16, 0.04], BACK = [-0.1, -0.3, 0.1], LEAN = [0.7, -0.1, -0.3], GLOAT = [0.3, -0.3, 0.06];
+    var TXR = [0.2, -0.34, 0.14], TZR = [0.13, -0.27, 0.14], REAR = [0.02, -0.16, 0.04], BACK = [-0.1, -0.3, 0.1], LEAN = [0.85, -0.35, -0.42], GLOAT = [0.3, -0.3, 0.06];
+    // (for this she is lent a waist and a neck to bend at: all of her above her girdle hangs from the one, and her head from the other. They are taken away again at the end, and she is as she was)
+    var UPK = A.upper.children.slice(), UPP = UPK.map(function (o) { return o.position.clone(); }), WAIST_Y = 0.175, NECK_Y = 0.48, CHEST = new THREE.Group(), NECK = new THREE.Group(), WST = null, WBALL, WLAP;
+    CHEST.position.set(0, WAIST_Y, 0); A.upper.add(CHEST); NECK.position.set(0, NECK_Y - WAIST_Y, 0); CHEST.add(NECK);
+    UPK.forEach(function (o) {
+      if (Math.abs(o.position.y - WAIST_Y) < 0.002 && Math.abs(o.position.z) < 0.01) { WST = o; return; }      // (her bare waist: it turns half as far as what is above it, so that no gap opens)
+      if (o.position.y < 0.24) return;
+      if (o === A.head || (Math.abs(o.position.y - 0.52) < 0.002 && !o.userData.elbow)) { NECK.add(o); o.position.y -= NECK_Y; } else { CHEST.add(o); o.position.y -= WAIST_Y; }
+    });
+    WBALL = part(new THREE.SphereGeometry(0.11, 8, 6), MD.skin, 0, WAIST_Y, 0, A.upper);
+    WLAP = part(cyl(0.11, 0.119, 0.1, 8), MD.skin, 0, 0.02, 0, CHEST);      // (and a band of her skin that goes with her chest, inside her waist: it is what shows at the small of her back when she bends)
+    if (!WST) WST = new THREE.Group();
+    // (how far along each of her joints is, at a time: into the lean, out of the haul, into the watching. And the lean of the lowest stretch of her, which is what carries the rest)
+    function JW(n, tt) { var k = 1 - ramp(tt, T_P1 + 0.1 + LJ_E[n], T_P1 + 0.6 + LJ_E[n]); return [over((tt - T_G0 - LJ_D[n]) / LJ_L[n], LJ_O[n]) * k, ramp(tt, T_L0, T_L0 + 0.35) * (1 - ramp(tt, T_G0 + LJ_D[n], T_G0 + LJ_D[n] + 0.5)), (1 - k) * (1 - ramp(tt, T_U0, T_U1))]; }
+    function T0X(tt) { var w = JW(0, tt), r = ramp(tt, 0.05, 0.5) * (1 - ramp(tt, T_L0, T_L0 + 0.3)); return TXR[0] + r * (REAR[0] - TXR[0]) + w[1] * (BACK[0] - TXR[0]) + w[0] * (LEAN[0] - TXR[0]) + w[2] * (GLOAT[0] - TXR[0]); }
+    var LJ_D = [0, 0.05, 0.1, 0.14, 0.18, 0.22], LJ_L = [0.6, 0.58, 0.56, 0.54, 0.52, 0.48], LJ_O = [0, 0, 0, 0, 0.07, 0.1], LJ_E = [0, 0.05, 0.1, 0.14, 0.18, 0.24], QN = new THREE.Quaternion(), FACE = new THREE.Vector3(), lookY = 0, lookX = 0;
+    function over(u, o) { return u <= 0 ? 0 : u >= 1 ? 1 : u < 0.78 ? (1 + o) * smooth(u / 0.78) : 1 + o - o * smooth((u - 0.78) / 0.22); }      // (there, a little past it, and back)
 
     // ---------------- Stone, and rubble ----------------
     var parts = [], stoned = 0, DEB = [], broke = false, lastT = 0, tau = 0, EYEW = new THREE.Vector3(), ay = [0, 0, 0];
@@ -29258,11 +29671,33 @@
       // --- her: down off her base, facing him; her body rears, hauls back, leans in to look, draws back to watch
       A.base.scale.y = Math.max(0.01, 1 - sunkA); A.base.position.y = 0.035 * A.base.scale.y; A.base.visible = sunkA < 0.98; bodyA.position.y = 0.07 * (1 - sunkA);
       att.quaternion.setFromAxisAngle(YAX, lerpAngle(yaw0A, yawA, ramp(t, 0.05, 0.4)));
+      // (the lean runs up her from her coil: each part of her starts after the one below it, and the top of her goes a little past and comes back.
+      //  And she draws back the same way, from the coil up, her head the last of her to leave him)
+      var LN = [], BK = [], GL = [], hold = ramp(t, T_G1, T_P1), wv, ph, cz = 0, wk, dg, dC, dN;
+      for (n = 0; n < 6; n++) { k = JW(n, t); LN.push(k[0]); BK.push(k[1]); GL.push(k[2]); }
+      // (and what is above is carried by what is below, and is late: as her coil swings her in, her chest and her neck trail behind it, and then come through; and as it draws her back, they are the last to go)
+      dg = ramp(t, T_G0 - 0.1, T_G0 + 0.05) * (1 - ramp(t, T_U0, T_U0 + 0.3)); dC = 0.85 * dg * (T0X(t) - T0X(t - 0.15)); dN = 0.6 * dg * (T0X(t - 0.06) - T0X(t - 0.24));
+      // (she weaves as she comes in: a wave that goes up her, a turn or so of it; and a slower, smaller one while she looks. What it does to the top of her is taken out again at her girdle, so that her shoulders stay level)
+      wv = 0.085 * ramp(t, T_G0, T_G0 + 0.2) * (1 - ramp(t, T_G0 + 0.45, T_G0 + 0.95)) + 0.022 * ramp(t, T_G0 + 0.5, T_G0 + 0.95) * (1 - ramp(t, T_P1 + 0.1, T_P1 + 0.6));
+      ph = t < T_G0 + 0.7 ? 6.0 * (t - T_G0) : 4.2 + 2.3 * (t - T_G0 - 0.7);
       for (n = 0; n < 3; n++) {
-        A.tail[n].rotation.x = TXR[n] + rear * (REAR[n] - TXR[n]) + back * (BACK[n] - TXR[n]) + lean * (LEAN[n] - TXR[n]) + gloat * (GLOAT[n] - TXR[n]) + (n === 1 ? 0.025 * strain * Math.sin(t * 43) : 0);
-        A.tail[n].rotation.z = TZR[n] * (1 - 0.65 * lean) + [1, -1.7, 0.7][n] * Math.sin(t * 0.9 + A.phase) * 0.03 * (1 - lean);
+        A.tail[n].rotation.x = TXR[n] + rear * (REAR[n] - TXR[n]) + BK[n] * (BACK[n] - TXR[n]) + LN[n] * (LEAN[n] - TXR[n]) + GL[n] * (GLOAT[n] - TXR[n]) + (n === 0 ? 0.07 * hold * lean : n === 1 ? -0.04 * hold * lean : 0) + (n === 1 ? 0.025 * strain * Math.sin(t * 43) : 0);
+        wk = wv * [1, 1.25, 0.9][n] * Math.sin(ph - n * 1.25);
+        A.tail[n].rotation.z = TZR[n] * (1 - 0.65 * lean) + [1, -1.7, 0.7][n] * Math.sin(t * 0.9 + A.phase) * 0.03 * (1 - lean) + wk; cz += wk;
       }
-      A.upper.rotation.set(0.08 * lean - 0.06 * back, 0, 0); A.head.rotation.set(0.3 * lean + 0.12 * gloat - 0.1 * rear, 0, 0.06 * gloat);
+      A.upper.rotation.set(-0.1 * LN[3] - 0.06 * BK[3] - 0.03 * GL[3], 0.5 * wv * Math.sin(ph - 3.4), -cz);
+      k = 0.44 * LN[4] + 0.2 * BK[4] - 0.09 * GL[4] + 0.014 * Math.sin(t * 2.7) * lean + 0.015 * hold * lean - dC;      // (from her waist: over what she is hauling on, while her coil leans away from it; in, over him; then up and back, to watch. And her breath in it, while she looks)
+      CHEST.rotation.set(k, 0.9 * wv * Math.sin(ph - 4.2), 0.35 * wv * Math.sin(ph - 2.6)); WST.rotation.set(0.5 * k, 0, 0);
+      NECK.rotation.set(0.4 * LN[5] + 0.15 * BK[5] + 0.06 * GL[5] - dN, 0, 0);      // (and her neck: out, her face going to his)
+      // (her head: on him, whatever the rest of her is doing. It turns to him before any of her has moved, and is the last of her to turn away)
+      k = ramp(t, T_G0 - 0.12, T_G0 + 0.22) * (1 - ramp(t, T_P1 + 0.62, T_P1 + 1.02));
+      if (k > 0.001 && !broke) {
+        A.head.rotation.set(0, 0, 0); A.head.updateWorldMatrix(true, false); A.head.localToWorld(v1.set(0, 0, 0)); V.head.localToWorld(FACE.set(0, 0.005, 0.1));
+        QN.copy(att.quaternion).multiply(A.tail[0].quaternion).multiply(A.tail[1].quaternion).multiply(A.tail[2].quaternion).multiply(A.upper.quaternion).multiply(CHEST.quaternion).multiply(NECK.quaternion).invert();
+        v2.copy(FACE).sub(v1).normalize().applyQuaternion(QN);
+        lookX = Math.max(-1.0, Math.min(0.85, Math.atan2(-v2.y, v2.z))); lookY = Math.max(-0.6, Math.min(0.6, Math.asin(Math.max(-1, Math.min(1, v2.x)))));
+      }
+      A.head.rotation.set(lookX * k + 0.12 * gloat * (1 - k) - 0.1 * rear, lookY * k, 0.06 * gloat + 0.13 * LN[5] * (1 - 0.5 * hold));
       A.armR.rotation.x = rA.rx + (0.95 - rA.rx) * wrapW; A.armR.rotation.z = rA.rz + (-0.55 - rA.rz) * wrapW; A.armR.userData.elbow.rotation.x = rA.re + (-0.25 - rA.re) * wrapW;
       A.armL.rotation.x = rA.lx + (-0.35 - rA.lx) * wrapW - 0.5 * strain + 0.8 * lean; A.armL.rotation.z = rA.lz + (0.95 - rA.lz) * wrapW - 0.2 * strain + 0.15 * lean; A.armL.userData.elbow.rotation.x = rA.le + (-1.5 - rA.le) * wrapW - 0.4 * strain + 0.45 * lean;      // (drawn back and wide while she leans in: it is her eyes that do it)
       S = A.snakes; k = 1 + 0.9 * rear + 0.7 * strain + 0.5 * shut * (1 - ramp(t, T_X + 0.4, T_X + 1.2));
@@ -29377,6 +29812,7 @@
       A.joints.forEach(function (m) { m.visible = true; }); A.segs.forEach(function (m) { m.visible = true; });
       for (n = 0; n < 3; n++) { A.tail[n].rotation.x = TXR[n]; A.tail[n].rotation.z = TZR[n]; }
       A.upper.rotation.set(0, 0, 0); A.head.rotation.set(0, 0, 0);
+      UPK.forEach(function (o, i) { A.upper.add(o); o.position.copy(UPP[i]); }); WST.rotation.set(0, 0, 0); A.upper.remove(CHEST); A.upper.remove(WBALL); if (WBALL.geometry.dispose) { WBALL.geometry.dispose(); WLAP.geometry.dispose(); } A.upper.children.sort(function (p, q) { return UPK.indexOf(p) - UPK.indexOf(q); });
       A.armR.rotation.x = rA.rx; A.armR.rotation.z = rA.rz; A.armR.userData.elbow.rotation.x = rA.re; A.armL.rotation.x = rA.lx; A.armL.rotation.z = rA.lz; A.armL.userData.elbow.rotation.x = rA.le;
       att.rotation.set(0, Math.atan2(vx0 - att.position.x, vz0 - att.position.z), 0); att.position.y = BOARD_TOP; A.base.scale.y = 1; A.base.position.y = 0.035; A.base.visible = true; bodyA.position.y = 0.07;
       A.ext = 0; medusaLive(clock.elapsedTime, A);
@@ -37258,6 +37694,7 @@
     return Math.max(1.0, Math.min(3.0, to.x * dir.x + to.z * dir.z + 2.45));
   };
   ARMY_EXEC.grcn = [execCyclopsKnightPlucked];
+  ARMY_EXEC.cngb = [execKnightHarpyTwoBirds];      // (the classic army's knight, and the harpy)
   // (end of the cyclops and the knight)
   // GREEK KNIGHT x PAWN (hoplite, or the classic army's foot soldier) #1 — "Hoisted". The centaur gets both hands on his spear, levels it, and comes at a gallop. It goes in at the man's chest and out at
   // his back, and the centaur does not stop: he takes the man off his feet on it, and as he pulls up and rears he heaves the spear up on end, the man on the top of it, face down over his head. He holds him
